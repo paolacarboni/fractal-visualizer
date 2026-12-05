@@ -1,13 +1,8 @@
 /*
- * Banco di prova: calcola alcune viste fisse, grandi come il display del
- * Pico, e per ognuna stampa
- *   - il tempo impiegato (il migliore di alcune ripetizioni);
- *   - quanti punti risultano dentro l'insieme;
- *   - un'impronta di tutti i risultati: se cambia anche un solo punto,
- *     cambia l'impronta.
- *
- * Serve a controllare che un'ottimizzazione di mandelbrot() renda il
- * calcolo più veloce senza cambiare l'immagine.
+ * Banco di prova su viste fisse 240x240: miglior tempo su REPEATS
+ * ripetizioni, percentuale di punti interni e impronta FNV-1a dei
+ * risultati, per verificare che un'ottimizzazione non cambi l'immagine.
+ * ./bench N forza N iterazioni su tutte le viste.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -43,10 +38,9 @@ static double now_ms(void)
     return t.tv_sec * 1000.0 + t.tv_nsec / 1e6;
 }
 
-/* Calcola tutta la vista; restituisce l'impronta e conta i punti dentro. */
 static uint32_t compute(const view *v, int max_iter, int *inside)
 {
-    uint32_t hash = 2166136261u; /* FNV-1a */
+    uint32_t hash = 2166136261u;
     double step = v->width / W;
     *inside = 0;
 
@@ -65,8 +59,6 @@ static uint32_t compute(const view *v, int max_iter, int *inside)
     return hash;
 }
 
-/* Con un numero come argomento (./bench 2000) si forza quel tetto di
- * iterazioni su tutte le viste, per simulare gli zoom profondi. */
 int main(int argc, char **argv)
 {
     int forced_iter = argc > 1 ? atoi(argv[1]) : 0;

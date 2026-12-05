@@ -1,30 +1,19 @@
 /*
- * I cicli delle famiglie, scritti una volta sola e compilati due volte.
+ * Cicli delle famiglie. Non è un header normale: fractal.c lo include due
+ * volte, una in double e una in float, ridefinendo
  *
- * Questo file NON è un header normale: fractal.c lo include due volte,
- * cambiando ogni volta il significato di queste parole:
+ *   REAL        tipo dei numeri
+ *   NAME(x)     nome della funzione (x_d, x_f)
+ *   R(x)        costante nel tipo giusto: scrivere R(2.0), mai 2.0, che
+ *               farebbe il conto in double anche nella versione float
+ *   ABS(x)      valore assoluto nel tipo giusto
+ *   MANDELBROT  funzione per il catalogo del Mandelbrot
  *
- *   REAL      il tipo dei numeri: double oppure float
- *   NAME(x)   il nome della funzione: x_d per double, x_f per float
- *   R(x)      una costante numerica nel tipo giusto: R(2.0)
- *   ABS(x)    il valore assoluto nel tipo giusto
- *   MANDELBROT   la funzione da usare per il catalogo del Mandelbrot
- *
- * Così le formule esistono in una sola copia, e da quella copia nascono
- * la versione precisa (double) e quella veloce (float): sul Pico la
- * seconda è dieci volte più rapida, ma ha solo 7 cifre.
- *
- * Attenzione, scrivendo qui dentro: i numeri vanno sempre dentro R(...).
- * Un "2.0" nudo è un double, e basta quello a far fare tutto il conto in
- * double anche nella versione float, annullando il vantaggio.
- *
- * Ogni funzione riceve il valore di partenza di z e la costante c, e così
- * serve per entrambi i modi: nel catalogo z parte da zero e c è il punto
- * dello schermo, nella figura z è il punto dello schermo e c è fissa.
+ * Ogni funzione riceve z di partenza e costante c: catalogo e figura
+ * cambiano solo quale dei due è il pixel.
  */
 
-/* z² + c con z di partenza qualsiasi. Con z = punto dello schermo e c
- * fisso disegna le Julia. */
+/* z² + c con z di partenza qualsiasi: le Julia. */
 static int NAME(julia)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -38,7 +27,7 @@ static int NAME(julia)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
     return max_iter;
 }
 
-/* Burning Ship: prima del quadrato si toglie il segno a z_re e z_im. */
+/* Burning Ship: valore assoluto di z_re e z_im prima del quadrato. */
 static int NAME(burning_ship)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -53,8 +42,7 @@ static int NAME(burning_ship)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int ma
     return max_iter;
 }
 
-/* Tricorn: come Mandelbrot, ma z_im cambia segno a ogni passo (è il
- * "coniugato" di z). Basta un meno davanti al 2. */
+/* Tricorn: coniugato di z al quadrato. */
 static int NAME(tricorn)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -68,7 +56,7 @@ static int NAME(tricorn)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_ite
     return max_iter;
 }
 
-/* Multibrot 3: z al cubo invece che al quadrato. */
+/* Multibrot 3: z³ + c. */
 static int NAME(multibrot3)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -85,14 +73,13 @@ static int NAME(multibrot3)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_
     return max_iter;
 }
 
-/* Multibrot 4: z alla quarta, cioè il quadrato del quadrato. */
+/* Multibrot 4: z⁴ + c, come quadrato del quadrato. */
 static int NAME(multibrot4)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
         if (z_re * z_re + z_im * z_im > R(4.0)) {
             return n;
         }
-        /* Primo quadrato: (a, b) = z². Secondo quadrato: (a, b)² + c. */
         REAL a = z_re * z_re - z_im * z_im;
         REAL b = R(2.0) * z_re * z_im;
         z_re = a * a - b * b + c_re;
@@ -101,7 +88,7 @@ static int NAME(multibrot4)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_
     return max_iter;
 }
 
-/* Cuore: come Mandelbrot, ma nel prodotto z_re entra senza segno. */
+/* Cuore: valore assoluto di z_re nel prodotto. */
 static int NAME(heart)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -115,7 +102,7 @@ static int NAME(heart)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
     return max_iter;
 }
 
-/* Bufalo: si calcola z² e poi si toglie il segno a tutte e due le parti. */
+/* Bufalo: valore assoluto delle due parti di z². */
 static int NAME(buffalo)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -130,21 +117,9 @@ static int NAME(buffalo)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_ite
 }
 
 /*
- * La formula personalizzata: QUESTA È DA CAMBIARE A PIACERE.
- *
- * Le due righe segnate calcolano il nuovo z. Così com'è disegna il
- * "Celtic": Mandelbrot con il valore assoluto sulla parte reale.
- * Qualche prova da fare, una alla volta:
- *   - togliere ABS()                         -> torna il Mandelbrot
- *   - mettere ABS() anche attorno a z_im     -> forme a scaglie
- *   - cambiare R(2.0) in R(1.5) o R(3.0)     -> l'insieme si deforma
- *   - sottrarre c invece di sommarlo         -> immagine ribaltata
- * Serve sempre una parte che fa crescere z (un quadrato) e una che
- * dipende dal punto (c). Se la figura esce dallo schermo, va ritoccata
- * la vista di partenza nella tabella FAMILIES, in fractal.c.
- *
- * Ricorda: i numeri si scrivono R(2.0), non 2.0, e il valore assoluto
- * è ABS(), non fabs(). Vedi la spiegazione in cima al file.
+ * Formula personalizzata, da modificare. Ora è il "Celtic": valore
+ * assoluto sulla parte reale di z². Se la figura esce dallo schermo, va
+ * corretta la vista di partenza in FAMILIES (fractal.c).
  */
 static int NAME(custom)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
@@ -152,33 +127,28 @@ static int NAME(custom)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter
         if (z_re * z_re + z_im * z_im > R(4.0)) {
             return n;
         }
-        REAL z_re_new = ABS(z_re * z_re - z_im * z_im) + c_re; /* <-- */
-        z_im = R(2.0) * z_re * z_im + c_im;                    /* <-- */
+        REAL z_re_new = ABS(z_re * z_re - z_im * z_im) + c_re;
+        z_im = R(2.0) * z_re * z_im + c_im;
         z_re = z_re_new;
     }
     return max_iter;
 }
 
 /*
- * Sceglie la funzione della famiglia e le passa partenza e costante.
- * (p_re, p_im) è il punto dello schermo, (k_re, k_im) la costante della
- * figura; `flip` dice se la famiglia si guarda capovolta.
+ * Calcola il pixel (p_re, p_im) per la famiglia e il modo indicati.
+ * (k_re, k_im) è la costante della figura; flip capovolge l'immagine.
  */
 static int NAME(iterate)(int family, int mode, int flip, REAL p_re, REAL p_im,
                          REAL k_re, REAL k_im, int max_iter)
 {
-    /* Capovolta: si cambia segno alla parte immaginaria sia del punto
-     * sia della costante. */
     if (flip) {
         p_im = -p_im;
         k_im = -k_im;
     }
 
-    /* Da qui: z è il valore di partenza, c la costante. Le due viste
-     * sono speculari: in una varia c, nell'altra varia la partenza. */
     REAL z_re, z_im, c_re, c_im;
     if (mode == MODE_CATALOG) {
-        z_re = R(0.0); /* zero è la partenza che dà al catalogo il suo significato */
+        z_re = R(0.0);
         z_im = R(0.0);
         c_re = p_re;
         c_im = p_im;
@@ -191,17 +161,16 @@ static int NAME(iterate)(int family, int mode, int flip, REAL p_re, REAL p_im,
 
     switch (family) {
     case FAMILY_MANDELBROT:
-        /* Nel catalogo si usa la funzione con le scorciatoie. */
         if (mode == MODE_CATALOG) {
             return MANDELBROT(c_re, c_im, max_iter);
         }
         return NAME(julia)(z_re, z_im, c_re, c_im, max_iter);
 
     case FAMILY_INVERSE: {
-        /* La costante usata è 1/c = (c_re - c_im i) / (c_re² + c_im²). */
+        /* 1/c = (c_re - c_im i) / (c_re² + c_im²) */
         REAL d = c_re * c_re + c_im * c_im;
         if (d == R(0.0)) {
-            return 0; /* 1/0: la costante è "all'infinito", tutto scappa */
+            return 0;
         }
         if (mode == MODE_CATALOG) {
             return MANDELBROT(c_re / d, -c_im / d, max_iter);

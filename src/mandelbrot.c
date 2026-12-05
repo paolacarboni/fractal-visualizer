@@ -1,7 +1,7 @@
-/* Passo 1: il punto c appartiene all'insieme di Mandelbrot? */
+/* Prova di mandelbrot() su tre punti. */
 #include <stdio.h>
 
-#include "fractal.h" /* la funzione mandelbrot() ora vive in fractal.c */
+#include "fractal.h"
 
 int main(void)
 {

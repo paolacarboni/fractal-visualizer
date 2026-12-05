@@ -9,7 +9,7 @@ SDL_LIBS   := $(shell sdl2-config --libs)
 
 all: mandelbrot sim
 
-# Passo 1: prova della funzione su tre punti.
+# Prova di mandelbrot() su tre punti.
 mandelbrot: src/mandelbrot.c src/fractal.c src/fractal.h src/fractal_loops.h
 	$(CC) $(CFLAGS) -o $@ src/mandelbrot.c src/fractal.c -lm
 

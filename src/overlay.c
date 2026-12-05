@@ -6,17 +6,12 @@
 #define WHITE 0xFFFF
 #define BLACK 0x0000
 
-/*
- * Un piccolo carattere tipografico fatto a mano: ogni simbolo è una
- * griglia di 5 colonne per 7 righe. Ogni riga è un numero i cui bit
- * dicono quali pixel sono accesi (il bit più a sinistra è la colonna 0).
- * Servono solo le cifre e pochi segni.
- */
+/* Font 5x7: un byte per riga, il bit 4 è la colonna 0. */
 #define GLYPH_W 5
 #define GLYPH_H 7
-#define SCALE   2 /* ogni pixel del carattere diventa 2x2 sullo schermo */
-#define CHAR_STEP ((GLYPH_W + 1) * SCALE) /* da un carattere al successivo */
-#define LINE_STEP ((GLYPH_H + 1) * SCALE) /* da una riga alla successiva */
+#define SCALE   2
+#define CHAR_STEP ((GLYPH_W + 1) * SCALE)
+#define LINE_STEP ((GLYPH_H + 1) * SCALE)
 
 static const uint8_t DIGITS[10][GLYPH_H] = {
     {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, /* 0 */
@@ -36,7 +31,7 @@ static const uint8_t GLYPH_DOT[GLYPH_H]   = {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C,
 static const uint8_t GLYPH_I[GLYPH_H]     = {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E};
 static const uint8_t GLYPH_C[GLYPH_H]     = {0x00, 0x00, 0x0E, 0x10, 0x10, 0x11, 0x0E};
 
-/* Il disegno del carattere, o NULL se non lo conosciamo (resta uno spazio). */
+/* NULL per i caratteri non previsti: resta uno spazio. */
 static const uint8_t *glyph_for(char ch)
 {
     if (ch >= '0' && ch <= '9') {
@@ -52,7 +47,6 @@ static const uint8_t *glyph_for(char ch)
     }
 }
 
-/* L'immagine su cui si sta disegnando, per non passarla a ogni funzione. */
 static uint16_t *target;
 static int target_w;
 static int target_h;
@@ -73,12 +67,7 @@ static void fill_rect(int x, int y, int w, int h, uint16_t color)
     }
 }
 
-/*
- * Scrive un testo con l'angolo in alto a sinistra in (x, y). Si fanno
- * due passate: prima ogni pixel acceso viene disegnato in nero e un po'
- * più grande, poi in bianco. Il bordo nero rende il testo leggibile su
- * qualsiasi colore, senza coprire l'immagine con un riquadro.
- */
+/* Testo bianco con bordo nero, leggibile su qualsiasi colore. */
 static void draw_text(int x, int y, const char *text)
 {
     for (int pass = 0; pass < 2; pass++) {
@@ -90,7 +79,7 @@ static void draw_text(int x, int y, const char *text)
             for (int row = 0; row < GLYPH_H; row++) {
                 for (int col = 0; col < GLYPH_W; col++) {
                     if (!(glyph[row] & (0x10 >> col))) {
-                        continue; /* pixel spento */
+                        continue;
                     }
                     int px = x + i * CHAR_STEP + col * SCALE;
                     int py = y + row * SCALE;
@@ -105,14 +94,14 @@ static void draw_text(int x, int y, const char *text)
     }
 }
 
-/* Quattro trattini attorno al centro, che resta scoperto per vedere il punto. */
+/* Mirino: quattro trattini, centro scoperto. */
 static void draw_crosshair(int cx, int cy)
 {
-    const int gap = 3;    /* distanza dal centro a cui comincia il trattino */
-    const int length = 6; /* lunghezza del trattino */
+    const int gap = 3;
+    const int length = 6;
 
     for (int pass = 0; pass < 2; pass++) {
-        int grow = pass == 0 ? 1 : 0; /* la passata nera è più larga di 1 */
+        int grow = pass == 0 ? 1 : 0;
         uint16_t color = pass == 0 ? BLACK : WHITE;
 
         fill_rect(cx - gap - length - grow, cy - grow, length + 2 * grow, 1 + 2 * grow, color);
@@ -122,26 +111,20 @@ static void draw_crosshair(int cx, int cy)
     }
 }
 
-/*
- * Quante cifre dopo la virgola servono per distinguere un pixel dal
- * vicino, in una vista larga `view_width` su uno schermo di `pixels`
- * pixel. Più si zooma, più ne servono.
- */
+/* Decimali necessari a distinguere due pixel adiacenti, tra 3 e 14. */
 static int decimals_for(double view_width, int pixels)
 {
     if (view_width <= 0.0) {
-        return 3; /* valore di partenza, mai scelto: bastano poche cifre */
+        return 3;
     }
     int decimals = (int)ceil(-log10(view_width / pixels)) + 1;
     if (decimals < 3) {
         return 3;
     }
-    /* Oltre le 14 la riga non starebbe nello schermo, e un double ha
-     * comunque quasi finito le cifre vere. */
     return decimals > 14 ? 14 : decimals;
 }
 
-/* Scrive un numero complesso su due righe, con davanti la sua lettera. */
+/* Numero complesso su due righe: parte reale, poi parte immaginaria. */
 static void draw_complex(int y, char label, double re, double im, int decimals)
 {
     char line[32];
@@ -158,12 +141,10 @@ void overlay_draw(uint16_t *image, int width, int height, const fractal_view *v)
     target_h = height;
 
     if (v->mode == MODE_CATALOG) {
-        /* La c sotto il mirino: quella che si sceglierebbe premendo Y. */
         draw_complex(4, 'c', v->center_re, v->center_im,
                      decimals_for(v->width, width));
         draw_crosshair(width / 2, height / 2);
     } else {
-        /* La c della figura: fissa, scelta nel catalogo. */
         draw_complex(4, 'c', v->k_re, v->k_im, decimals_for(v->k_width, width));
     }
 }

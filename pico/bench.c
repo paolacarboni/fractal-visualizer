@@ -1,13 +1,7 @@
 /*
- * Banco di prova sul Pico: quanto costa una iterazione di Mandelbrot, a
- * seconda di come è scritta. Non usa il display: stampa i tempi sulla
- * seriale USB e ricomincia, così basta aprire la porta per leggerli.
- *
- * Si confrontano, su un solo core e sulle stesse viste:
- *   - double / float    il tipo di numero usato nel ciclo
- *   - flash / RAM       dove sta il codice del ciclo
- *   - mandelbrot()      la funzione vera dell'esploratore, con le sue
- *                       scorciatoie (test dei bulbi, controllo dei cicli)
+ * Banco di prova sul Pico, un core, tempi sulla seriale USB in ciclo
+ * continuo. Confronta double/float, codice in flash/RAM, mandelbrot() e
+ * fractal_iterate(); in profondità, double contro calcolo perturbativo.
  */
 #include <stdio.h>
 
@@ -15,7 +9,7 @@
 
 #include "fractal.h"
 
-#define GRID 120 /* lato della griglia di prova: un quarto del display */
+#define GRID 120
 
 typedef struct {
     const char *name;
@@ -31,7 +25,7 @@ static const bench_view VIEWS[] = {
 };
 #define VIEW_COUNT (sizeof VIEWS / sizeof VIEWS[0])
 
-/* Il ciclo più semplice possibile, in double. */
+/* Ciclo minimo in double. */
 static int plain_double(double c_re, double c_im, int max_iter)
 {
     double z_re = 0.0, z_im = 0.0;
@@ -46,7 +40,7 @@ static int plain_double(double c_re, double c_im, int max_iter)
     return max_iter;
 }
 
-/* Lo stesso, ma tenuto in RAM invece che nella memoria flash. */
+/* Lo stesso, in RAM. */
 static int __not_in_flash_func(plain_double_ram)(double c_re, double c_im, int max_iter)
 {
     double z_re = 0.0, z_im = 0.0;
@@ -61,7 +55,7 @@ static int __not_in_flash_func(plain_double_ram)(double c_re, double c_im, int m
     return max_iter;
 }
 
-/* Lo stesso ciclo in float. */
+/* Ciclo minimo in float. */
 static int plain_float(double c_re_d, double c_im_d, int max_iter)
 {
     float c_re = (float)c_re_d, c_im = (float)c_im_d;
@@ -92,21 +86,18 @@ static int __not_in_flash_func(plain_float_ram)(double c_re_d, double c_im_d, in
     return max_iter;
 }
 
-/*
- * L'esploratore vero: fractal_iterate() sul catalogo del Mandelbrot,
- * forzando una volta i conti in float e una volta in double.
- */
+/* fractal_iterate() sul catalogo del Mandelbrot, forzato in float o double. */
 static fractal_view explorer_view;
 
 static int explorer_float(double c_re, double c_im, int max_iter)
 {
-    fractal_float_limit = 0.0; /* sempre float */
+    fractal_float_limit = 0.0;
     return fractal_iterate(&explorer_view, c_re, c_im, max_iter);
 }
 
 static int explorer_double(double c_re, double c_im, int max_iter)
 {
-    fractal_float_limit = 1e30; /* sempre double */
+    fractal_float_limit = 1e30;
     return fractal_iterate(&explorer_view, c_re, c_im, max_iter);
 }
 
@@ -126,10 +117,6 @@ static const struct {
 };
 #define VARIANT_COUNT (sizeof VARIANTS / sizeof VARIANTS[0])
 
-/*
- * Seconda prova: viste profonde, dove il float da solo non basta.
- * Si confronta il double con il calcolo per scostamento dal riferimento.
- */
 static const bench_view DEEP_VIEWS[] = {
     {"spirale, larghezza 1e-9",  0.360240443437614, -0.641313061064803, 1e-9, 1674},
     {"valle, larghezza 1e-9",   -0.743643887037151,  0.131825904205330, 1e-9, 1674},
@@ -155,7 +142,7 @@ static void measure_deep(void)
             int inside = 0;
 
             absolute_time_t start = get_absolute_time();
-            fractal_prepare(&v, b->max_iter); /* il riferimento fa parte del costo */
+            fractal_prepare(&v, b->max_iter); /* incluso nel tempo */
             for (int py = 0; py < GRID; py++) {
                 for (int px = 0; px < GRID; px++) {
                     int n = fractal_iterate(&v, v.center_re + (px - GRID / 2) * step,
@@ -187,7 +174,7 @@ int main(void)
             printf("%s, %d iterazioni\n", v->name, v->max_iter);
 
             for (size_t k = 0; k < VARIANT_COUNT; k++) {
-                long long total = 0; /* somma dei risultati: sono le iterazioni fatte */
+                long long total = 0;
                 int inside = 0;
 
                 absolute_time_t start = get_absolute_time();
