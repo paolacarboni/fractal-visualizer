@@ -1,4 +1,4 @@
-# fractal-visualizer
+# pico_fractals
 
 Un esploratore di frattali scritto in C per il **Raspberry Pi Pico 2** con il
 display **Waveshare Pico-LCD-1.3** (240×240 pixel, joystick e quattro tasti).
