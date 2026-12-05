@@ -21,7 +21,7 @@ ogni fotogramma è esattamente ciò che mostrerebbe il display del Pico.*
 2. [Due viste: piano dei parametri e piano dinamico](#due-viste-piano-dei-parametri-e-piano-dinamico)
 3. [Le famiglie](#le-famiglie)
 4. [Comandi](#comandi)
-5. [Come è fatto: zoom fluidi su un microcontrollore](#come-è-fatto-zoom-fluidi-su-un-microcontrollore)
+5. [Ottimizzazioni](#ottimizzazioni)
 6. [Struttura del progetto](#struttura-del-progetto)
 7. [Compilare e far girare](#compilare-e-far-girare)
 
@@ -60,23 +60,18 @@ Ogni famiglia si visualizza in due modi, che nel programma si chiamano
 
 ### La `c` in alto
 
-In sovrimpressione, in alto a sinistra, il display mostra sempre un numero
-complesso su due righe:
+In alto a sinistra è sempre mostrato il valore di `c`:
 
 ```
 c -0.74363539
   +0.13181860i
 ```
 
-- **Nel catalogo** è la `c` del punto sotto il mirino, cioè il centro della
-  vista. Cambia a ogni spostamento: è la figura che *otterresti* premendo Y.
-- **Nella figura** è la `c` che hai scelto, ed è fissa: puoi spostarti e
-  zoomare nella figura, ma `c` non cambia, perché è la stessa per tutti i
-  pixel.
+- **Catalogo**: la `c` al centro della vista, sotto il mirino; cambia a ogni spostamento.
+- **Figura**: la `c` scelta con Y; resta fissa durante spostamenti e zoom.
 
-Il numero di cifre dopo la virgola dipende dallo zoom: se ne mostrano quante
-servono per distinguere un pixel dal vicino (da 3 a 14). Nella figura si
-mostrano le cifre che avevi nel catalogo quando hai scelto `c`.
+Le cifre decimali (da 3 a 14) sono quelle necessarie a distinguere due pixel
+adiacenti alla larghezza della vista in cui `c` è stata letta.
 
 ### Il passaggio: tasto Y
 
@@ -91,35 +86,21 @@ mostrano le cifre che avevi nel catalogo quando hai scelto `c`.
 </tr>
 </table>
 
-1. Nel catalogo ti sposti e zoomi finché il mirino è sul punto che ti
-   interessa. Il bordo è la zona più ricca.
-2. Premi **Y**. La `c` sotto il mirino diventa la costante della figura e la
-   vista si apre sulla figura intera, centrata in zero. Il programma si segna
-   il punto del catalogo da cui sei partita.
-3. Nella figura ti muovi come prima: adesso stai esplorando la Julia di quella
-   `c`.
-4. Premi di nuovo **Y** e torni al catalogo esattamente dove eri, pronta a
-   scegliere un punto vicino e a confrontare le due figure.
+Y nel catalogo fissa come costante della figura la `c` sotto il mirino e apre
+la figura centrata in zero, memorizzando la vista del catalogo. Y nella figura
+ripristina quella vista. Implementazione: `fractal_view_toggle_mode()` in
+`src/fractal.c`; la vista (`fractal_view`, `src/fractal.h`) contiene sia il
+centro dello schermo sia la costante della figura.
 
-Nell'animazione in alto, dopo lo zoom, `c` percorre la circonferenza
-`|c| = 0,7885` e per ogni valore è mostrato `K_c`.
-
-In codice: `fractal_view_toggle_mode()` in `src/fractal.c`. La vista
-(`fractal_view` in `src/fractal.h`) tiene sia il centro dello schermo sia la
-costante `k` della figura. In ogni famiglia il ciclo riceve `z₀` e `c` e li
-riempie diversamente secondo il modo:
-
-```c
-/* catalogo: z parte da 0, c è il pixel      */
-/* figura:   z parte dal pixel, c è fissa    */
-```
+Nell'animazione, dopo lo zoom, `c` percorre la circonferenza `|c| = 0,7885` e
+per ogni valore è mostrato `K_c`.
 
 ---
 
 ## Le famiglie
 
-Ogni famiglia è una variante di "nuovo z = qualcosa(z) + c", con il suo
-catalogo e le sue figure. Si passa da una all'altra con il clic del joystick.
+Varianti di `z = f(z) + c`, ognuna con catalogo e figura. Il clic del joystick
+passa alla successiva.
 
 | Famiglia | Formula |
 |---|---|
@@ -149,117 +130,24 @@ catalogo e le sue figure. Si passa da una all'altra con il clic del joystick.
 
 ---
 
-## Come è fatto: zoom fluidi su un microcontrollore
+## Ottimizzazioni
 
-Il Pico 2 (RP2350) ha due core Cortex-M33 a 150 MHz. Il Mac su cui gira il
-simulatore disegna lo schermo intero in circa 12 ms, il Pico ci mette
-centinaia di volte di più. Per rendere l'esplorazione fluida servono parecchi
-accorgimenti. Tutti i tempi qui sotto sono **misurati sulla scheda** con il
-banco di prova (`make pico-bench`, risultati in `bench-pico.txt`).
+Il Pico 2 (RP2350, due Cortex-M33 a 150 MHz) è centinaia di volte più lento
+di un PC. Tempi misurati sulla scheda con `make pico-bench` (`bench-pico.txt`).
 
-### 1. Disegno progressivo, interrompibile
-
-L'immagine si disegna in quattro passaggi: prima a **blocchi 8×8**, poi 4×4,
-2×2 e infine pixel per pixel. Dopo ogni passaggio l'immagine va al display.
-Il primo passaggio calcola un pixel su 64 e arriva quasi subito, così la
-figura appare sgranata ma riconoscibile, e si affina sotto gli occhi.
-
-Ogni passaggio **riusa** i punti di quello prima: dei quattro punti di un
-blocco 4×4, uno era già stato calcolato a 8×8. Il lavoro totale quindi non
-supera quello di un disegno diretto.
-
-Dal secondo passaggio in poi, se si preme un tasto, il calcolo si
-**interrompe** e riparte dalla vista nuova. Tenendo premuto lo zoom, la vista
-continua a muoversi senza aspettare che l'immagine sia finita.
-
-### 2. Scorrimento senza ricalcolo
-
-Ogni scatto del joystick sposta la vista di **24 pixel esatti**. La parte
-d'immagine che resta sullo schermo è ancora valida: basta farla scorrere in
-memoria (`memmove`), e si ricalcola solo la striscia nuova.
-
-Per sapere che cosa ricalcolare, lo schermo è diviso in **tessere 8×8**
-(30×30) e una tabella ricorda per ognuna quanto è rifinita (8, 4, 2, 1, o "da
-fare"). La tabella scorre insieme all'immagine (`scroll_levels`) e ogni
-passaggio lavora solo sulle tessere a cui manca. Lo spostamento è un multiplo
-di 8 proprio perché i punti già calcolati devono ricadere sulla griglia dei
-passaggi.
-
-### 3. Due core che lavorano insieme
-
-Il core 0 legge i tasti e coordina, il core 1 dorme finché non riceve il via
-sulla FIFO tra i core. A ogni passaggio i due core si dividono le file di
-tessere, **pari al core 0 e dispari al core 1**. Alternando le file, invece
-di dividere lo schermo in metà alta e metà bassa, il lavoro si divide quasi
-in parti uguali anche quando il nero (la zona più lenta) sta tutto da un lato.
-
-### 4. `float` finché basta, `double` quando serve
-
-Il Cortex-M33 ha l'unità di calcolo in hardware solo per i `float`. Misurato
-sulla scheda, sulla stessa vista:
-
-| | double | float |
+| Problema | Soluzione | Effetto |
 |---|---|---|
-| Calcolo puro (griglia 120×120) | 3187 ms | **320 ms** |
-| Esploratore, vista con molto nero | 2363 ms | **252 ms** |
-| Esploratore, vista con poco nero | 3610 ms | **460 ms** |
+| Un'immagine completa richiede secondi: l'esplorazione non risponde ai tasti | Disegno progressivo a blocchi 8×8, 4×4, 2×2, 1×1; ogni passaggio riusa i punti del precedente e si interrompe alla pressione di un tasto | Prima anteprima quasi immediata; zoom e spostamenti continui tenendo premuto |
+| Uno spostamento ricalcolerebbe tutto lo schermo | Spostamento a passi di 24 pixel; l'immagine scorre in memoria e una tabella di tessere 8×8 indica quali zone ricalcolare | Si calcola solo la striscia nuova |
+| Un solo core in uso | Il secondo core calcola le file di tessere dispari, il primo quelle pari | Carico ripartito anche con il nero concentrato da un lato |
+| Sul Pico il `double` è circa dieci volte più lento del `float` | `float` finché la larghezza della vista è sopra `1e-3`, `double` sotto; i cicli sono scritti una volta (`fractal_loops.h`) e compilati per entrambi i tipi | 320 ms contro 3187 ms (calcolo puro); 252 contro 2363 e 460 contro 3610 ms (esploratore) |
+| In profondità il `double` torna necessario | Mandelbrot per perturbazioni: orbita di riferimento del centro in `double`, scostamento dei singoli pixel in `float`, con *rebasing* | A larghezza `1e-9`: 1640 contro 6754 ms e 6229 contro 26122 ms |
+| I punti interni arrivano tutti a `max_iter` | Test analitico di cardioide e bulbo principale; rilevamento dei cicli dell'orbita | Punti interni scartati senza iterare fino al tetto |
+| Tre coseni per pixel per il colore | Tavolozza precalcolata (40 colori) | Una lettura da tabella per pixel |
 
-Un `float` però ha solo 7 cifre. Finché la vista è larga più di `1e-3`, due
-pixel vicini sono ancora ben distinti e si usa il `float`. Sotto quella
-larghezza si passa al `double` (`fractal_float_limit`).
-
-Per non scrivere ogni formula due volte, i cicli delle famiglie stanno in
-`src/fractal_loops.h`, che `fractal.c` **include due volte**: una con
-`REAL = double` e una con `REAL = float`. Ogni costante è scritta come
-`R(2.0)`, perché un `2.0` nudo è un `double` e basterebbe a riportare tutto
-il conto in `double`.
-
-### 5. In profondità: le perturbazioni
-
-Sotto `1e-3` il `double` è dieci volte più lento. Per il catalogo del
-Mandelbrot c'è un trucco: a quello zoom tutti i punti dello schermo sono
-vicinissimi, e le loro successioni si somigliano. Allora:
-
-1. si calcola in `double` **una sola successione**, quella del centro della
-   vista (il *riferimento* `Z`), e la si tiene in memoria;
-2. per ogni pixel si calcola in `float` solo lo **scostamento** `d` da quella:
-
-```
-nuovo d = 2·Z·d + d² + dc        (dc = distanza del pixel dal centro)
-```
-
-`d` e `dc` sono numeri minuscoli, e per quelli il `float` ha tutte le cifre
-necessarie. Quando lo scostamento smette di essere piccolo rispetto al valore
-vero, si **riparte** dall'inizio del riferimento (*rebasing*). Misurato a
-larghezza `1e-9`:
-
-| Vista | double | perturbazioni |
-|---|---|---|
-| Spirale, 1674 iterazioni | 6754 ms | **1640 ms** |
-| Valle, 1674 iterazioni | 26122 ms | **6229 ms** |
-
-Le immagini sono equivalenti a quelle in `double` (confronto su 36 viste).
-
-### 6. Gli altri risparmi
-
-- **Cardioide e bulbo principale.** Le due zone nere più grandi del Mandelbrot
-  si riconoscono con una formula chiusa: i loro punti, che sarebbero i più
-  lenti perché arrivano tutti fino a `max_iter`, si scartano subito.
-- **Controllo dei cicli.** Un punto dentro l'insieme spesso finisce a girare
-  su pochi valori. Ogni tanto si "fotografa" `z`, a intervalli che
-  raddoppiano (8, 16, 32…). Se `z` torna esattamente uguale alla fotografia,
-  il punto non uscirà più e ci si ferma.
-- **Tabella dei colori.** La tavolozza è fatta di onde di coseno, ma i colori
-  diversi sono solo 40 per tavolozza: si calcolano una volta sola, e per ogni
-  pixel resta una lettura da tabella.
-- **Sovrimpressione separata.** Mirino e `c` si disegnano su una copia
-  dell'immagine: quella calcolata resta pulita e può scorrere senza portarsi
-  dietro le scritte.
-- **SPI a 40 MHz** verso il display (controller ST7789), in formato RGB565
-  a 16 bit, lo stesso del framebuffer: nessuna conversione.
-
-Provato e misurato, ma senza vantaggi: tenere i cicli in RAM invece che in
-flash dà gli stessi tempi.
+Mirino e valore di `c` sono disegnati su una copia del framebuffer, che resta
+pulito per lo scorrimento. Display su SPI a 40 MHz in RGB565, lo stesso formato
+del framebuffer. Spostare i cicli in RAM è stato provato e non dà vantaggi.
 
 ---
 
