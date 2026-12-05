@@ -18,7 +18,7 @@ ogni fotogramma è esattamente ciò che mostrerebbe il display del Pico.*
 ## Indice
 
 1. [Riferimenti teorici](#riferimenti-teorici)
-2. [Due viste: piano dei parametri e piano dinamico](#due-viste-piano-dei-parametri-e-piano-dinamico)
+2. [Due viste: catalogo e figura](#due-viste-catalogo-e-figura)
 3. [Le famiglie](#le-famiglie)
 4. [Comandi](#comandi)
 5. [Ottimizzazioni](#ottimizzazioni)
@@ -41,59 +41,29 @@ Dato `c ∈ ℂ`, si itera `zₙ₊₁ = zₙ² + c`.
 
 ---
 
-## Due viste: piano dei parametri e piano dinamico
-
-Ogni famiglia si visualizza in due modi, che nel programma si chiamano
-*catalogo* e *figura*.
+## Due viste: catalogo e figura
 
 | | **Catalogo** | **Figura** |
 |---|---|---|
 | Pixel | `c` | `z₀` |
 | Fisso | `z₀ = 0` | `c` |
-| Per `z² + c` | piano dei parametri: `M` | piano dinamico: `K_c` |
-| `c` in sovrimpressione | quella sotto il mirino, varia con la vista | quella scelta, costante |
-| Mirino | sì | no |
+| Per `z² + c` | `M` | `K_c` |
 
-### Perché "catalogo"
-
-`c ∈ M` se e solo se `K_c` è connesso: il catalogo è una mappa delle figure.
-
-### La `c` in alto
-
-In alto a sinistra è sempre mostrato il valore di `c`:
-
-```
-c -0.74363539
-  +0.13181860i
-```
-
-- **Catalogo**: la `c` al centro della vista, sotto il mirino; cambia a ogni spostamento.
-- **Figura**: la `c` scelta con Y; resta fissa durante spostamenti e zoom.
-
-Le cifre decimali (da 3 a 14) sono quelle necessarie a distinguere due pixel
-adiacenti alla larghezza della vista in cui `c` è stata letta.
-
-### Il passaggio: tasto Y
+Il valore di `c` è mostrato in alto a sinistra: nel catalogo è quello sotto il
+mirino e cambia con la vista; nella figura è fisso. Il tasto Y passa dal
+catalogo alla figura della `c` sotto il mirino, e ritorna alla vista del
+catalogo di partenza.
 
 <table>
 <tr>
-<td><img src="docs/catalogo.png" width="300" alt="Catalogo: la c sotto il mirino"></td>
-<td><img src="docs/figura.png" width="300" alt="Figura: la Julia di quella c"></td>
+<td><img src="docs/catalogo.png" width="300" alt="Catalogo"></td>
+<td><img src="docs/figura.png" width="300" alt="Figura della stessa c"></td>
 </tr>
 <tr>
-<td align="center"><b>Catalogo</b>: c varia, il mirino indica<br>c = −0,75 + 0,1259 i</td>
-<td align="center"><b>Figura</b>: c fissata a quel valore,<br>ogni pixel è un diverso z di partenza</td>
+<td align="center">Catalogo</td>
+<td align="center">Figura della stessa <code>c</code></td>
 </tr>
 </table>
-
-Y nel catalogo fissa come costante della figura la `c` sotto il mirino e apre
-la figura centrata in zero, memorizzando la vista del catalogo. Y nella figura
-ripristina quella vista. Implementazione: `fractal_view_toggle_mode()` in
-`src/fractal.c`; la vista (`fractal_view`, `src/fractal.h`) contiene sia il
-centro dello schermo sia la costante della figura.
-
-Nell'animazione, dopo lo zoom, `c` percorre la circonferenza `|c| = 0,7885` e
-per ogni valore è mostrato `K_c`.
 
 ---
 
@@ -132,22 +102,14 @@ passa alla successiva.
 
 ## Ottimizzazioni
 
-Il Pico 2 (RP2350, due Cortex-M33 a 150 MHz) è centinaia di volte più lento
-di un PC. Tempi misurati sulla scheda con `make pico-bench` (`bench-pico.txt`).
-
-| Problema | Soluzione | Effetto |
-|---|---|---|
-| Un'immagine completa richiede secondi: l'esplorazione non risponde ai tasti | Disegno progressivo a blocchi 8×8, 4×4, 2×2, 1×1; ogni passaggio riusa i punti del precedente e si interrompe alla pressione di un tasto | Prima anteprima quasi immediata; zoom e spostamenti continui tenendo premuto |
-| Uno spostamento ricalcolerebbe tutto lo schermo | Spostamento a passi di 24 pixel; l'immagine scorre in memoria e una tabella di tessere 8×8 indica quali zone ricalcolare | Si calcola solo la striscia nuova |
-| Un solo core in uso | Il secondo core calcola le file di tessere dispari, il primo quelle pari | Carico ripartito anche con il nero concentrato da un lato |
-| Sul Pico il `double` è circa dieci volte più lento del `float` | `float` finché la larghezza della vista è sopra `1e-3`, `double` sotto; i cicli sono scritti una volta (`fractal_loops.h`) e compilati per entrambi i tipi | 320 ms contro 3187 ms (calcolo puro); 252 contro 2363 e 460 contro 3610 ms (esploratore) |
-| In profondità il `double` torna necessario | Mandelbrot per perturbazioni: orbita di riferimento del centro in `double`, scostamento dei singoli pixel in `float`, con *rebasing* | A larghezza `1e-9`: 1640 contro 6754 ms e 6229 contro 26122 ms |
-| I punti interni arrivano tutti a `max_iter` | Test analitico di cardioide e bulbo principale; rilevamento dei cicli dell'orbita | Punti interni scartati senza iterare fino al tetto |
-| Tre coseni per pixel per il colore | Tavolozza precalcolata (40 colori) | Una lettura da tabella per pixel |
-
-Mirino e valore di `c` sono disegnati su una copia del framebuffer, che resta
-pulito per lo scorrimento. Display su SPI a 40 MHz in RGB565, lo stesso formato
-del framebuffer. Spostare i cicli in RAM è stato provato e non dà vantaggi.
+- **`float` in superficie, `double` in profondità.** Sul Pico 2 il `float` è
+  circa dieci volte più veloce del `double` (320 ms contro 3187 ms, misurato).
+  Si usa il `float` finché la larghezza della vista supera `1e-3`, il `double`
+  sotto.
+- **Calcolo perturbativo.** In profondità, nel catalogo del Mandelbrot, si
+  calcola in `double` solo l'orbita del centro della vista; per gli altri pixel
+  si calcola in `float` lo scostamento da quell'orbita, con *rebasing*. A
+  larghezza `1e-9` è circa quattro volte più veloce del `double`.
 
 ---
 
