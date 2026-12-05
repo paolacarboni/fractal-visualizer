@@ -17,8 +17,8 @@ ogni fotogramma è esattamente ciò che mostrerebbe il display del Pico.*
 
 ## Indice
 
-1. [Un po' di contesto: l'insieme di Mandelbrot](#un-po-di-contesto-linsieme-di-mandelbrot)
-2. [Due modi di guardare: catalogo e figura](#due-modi-di-guardare-catalogo-e-figura)
+1. [Riferimenti teorici](#riferimenti-teorici)
+2. [Due viste: piano dei parametri e piano dinamico](#due-viste-piano-dei-parametri-e-piano-dinamico)
 3. [Le famiglie](#le-famiglie)
 4. [Comandi](#comandi)
 5. [Come è fatto: zoom fluidi su un microcontrollore](#come-è-fatto-zoom-fluidi-su-un-microcontrollore)
@@ -27,75 +27,73 @@ ogni fotogramma è esattamente ciò che mostrerebbe il display del Pico.*
 
 ---
 
-## Un po' di contesto: l'insieme di Mandelbrot
+## Riferimenti teorici
 
-Ogni punto del piano si può leggere come un **numero complesso**
-`c = x + y·i`: la `x` è la parte reale, la `y` quella immaginaria. Per ogni
-punto si gioca lo stesso gioco:
+Per `c ∈ ℂ` si considera il polinomio quadratico `f_c(z) = z² + c` e
+l'orbita del punto critico: `z₀ = 0`, `zₙ₊₁ = zₙ² + c`.
 
-```
-z = 0
-ripeti:  z = z² + c
-```
+- **Insieme di Mandelbrot**: `M = { c ∈ ℂ : (zₙ) limitata }`. È compatto,
+  connesso (Douady–Hubbard, 1982) e contenuto nel disco `|c| ≤ 2`; il suo
+  bordo ha dimensione di Hausdorff 2 (Shishikura, 1998).
+- **Insieme di Julia riempito** `K_c`: i punti `z₀` la cui orbita sotto
+  `f_c` è limitata. L'insieme di Julia è `J_c = ∂K_c`.
+- **Dicotomia di Fatou–Julia**: se `c ∈ M`, `J_c` è connesso; se `c ∉ M`,
+  `J_c` è un insieme di Cantor (totalmente sconnesso).
+- **Criterio di fuga**: per `|c| ≤ 2`, se `|zₙ| > 2` per qualche `n`
+  l'orbita diverge.
 
-Si ottiene una successione di numeri `z₀, z₁, z₂, …`. Possono succedere due
-cose:
+**Algoritmo.** Il programma usa l'algoritmo *escape time*: per ogni pixel
+calcola il primo indice `n` con `|zₙ|² > 4`, troncato a `max_iter`. I pixel con
+`n = max_iter` sono attribuiti all'insieme (neri); gli altri sono colorati con
+una funzione periodica di `n`. Il tetto cresce con l'ingrandimento:
+`max_iter = 100 + 50·log₂(zoom)` (`fractal_auto_iter`).
 
-- la successione **scappa all'infinito**: allora `c` è *fuori* dall'insieme;
-- la successione **resta limitata** per sempre: allora `c` è *dentro*.
-
-L'insieme di Mandelbrot è l'insieme di tutti i `c` per cui la successione
-resta limitata. Due fatti rendono il gioco calcolabile:
-
-1. **Il cerchio di raggio 2.** Se `z` esce dal cerchio di raggio 2
-   (`|z|² > 4`), non tornerà più indietro: il punto è sicuramente fuori.
-2. **Un tetto ai giri, `max_iter`.** Per un punto dentro l'insieme il ciclo
-   non finirebbe mai, quindi si fissa prima un numero massimo di giri. Se il
-   punto arriva in fondo senza uscire, lo si considera dentro.
-
-Da qui vengono i colori:
-
-| Numero | Che cos'è | Chi lo decide |
-|---|---|---|
-| `max_iter` | il tetto: quanti giri al massimo si fanno | il programma, prima di disegnare, in base allo zoom (`fractal_auto_iter`) |
-| `n` | il giro in cui *questo* punto è scappato | la matematica, punto per punto |
-
-I punti dentro (`n == max_iter`) sono **neri**. Gli altri prendono un colore
-che dipende da `n`: i punti che scappano subito stanno lontano dal bordo, quelli
-che resistono a lungo stanno sul bordo, ed è lì che si vede la complessità.
-`n` non supera mai `max_iter`. Più si zooma, più i dettagli richiedono giri, e
-`max_iter` cresce di 50 a ogni raddoppio dello zoom.
+Le altre famiglie del programma (Burning Ship, Tricorn, …) sostituiscono
+`f_c` con varianti non olomorfe. Per queste i due insiemi si costruiscono
+allo stesso modo, ma i risultati sopra non valgono in generale.
 
 ![L'insieme di Mandelbrot nella vista iniziale](docs/mandelbrot.png)
 
-Il bordo dell'insieme è infinitamente frastagliato: ingrandendolo compaiono
-spirali, "cavallucci marini" e copie in miniatura dell'insieme intero,
-all'infinito. Il limite è la precisione dei numeri del calcolatore.
+**Bibliografia**
+
+- G. Julia, «Mémoire sur l'itération des fonctions rationnelles», *J. Math.
+  Pures Appl.* 8 (1918).
+- P. Fatou, «Sur les équations fonctionnelles», *Bull. Soc. Math. France* 47
+  (1919).
+- B. B. Mandelbrot, «Fractal aspects of the iteration of z ↦ λz(1−z) for
+  complex λ and z», *Ann. N.Y. Acad. Sci.* 357 (1980).
+- A. Douady, J. H. Hubbard, «Itération des polynômes quadratiques
+  complexes», *C. R. Acad. Sci. Paris* 294 (1982).
+- Tan Lei, «Similarity between the Mandelbrot set and Julia sets», *Comm.
+  Math. Phys.* 134 (1990).
+- M. Shishikura, «The Hausdorff dimension of the boundary of the Mandelbrot
+  set and Julia sets», *Ann. of Math.* 147 (1998).
+- H.-O. Peitgen, P. H. Richter, *The Beauty of Fractals*, Springer (1986).
+- K. I. Martin, «Superfractalthing Maths» (2013): calcolo per perturbazioni.
 
 ---
 
-## Due modi di guardare: catalogo e figura
+## Due viste: piano dei parametri e piano dinamico
 
-La formula `z = z² + c` ha **due ingredienti**: il punto di partenza `z₀` e la
-costante `c`. Si può decidere quale dei due lega al pixel dello schermo e quale
-resta fisso. Così ogni famiglia ha due viste.
+Ogni famiglia si visualizza in due modi, che nel programma si chiamano
+*catalogo* e *figura*.
 
 | | **Catalogo** | **Figura** |
 |---|---|---|
-| Che cosa varia da un pixel all'altro | `c`: ogni pixel è una costante diversa | `z₀`: ogni pixel è un punto di partenza diverso |
-| Che cosa resta fisso | `z₀ = 0` per tutti | `c`, la stessa per tutti i pixel |
-| Per `z² + c` si chiama | insieme di **Mandelbrot** | insieme di **Julia** di quella `c` |
-| La `c` in alto a sinistra | cambia mentre ti sposti: è la `c` sotto il mirino | è ferma: è la `c` scelta nel catalogo |
-| Mirino al centro | sì | no |
+| Pixel | `c` | `z₀` |
+| Fisso | `z₀ = 0` | `c` |
+| Per `z² + c` | piano dei parametri: `M` | piano dinamico: `K_c` |
+| `c` in sovrimpressione | quella sotto il mirino, varia con la vista | quella scelta, costante |
+| Mirino | sì | no |
 
 ### Perché "catalogo"
 
-Ogni `c` ha la sua figura (la sua Julia). Il Mandelbrot è la **mappa** di
-tutte queste figure: ogni pixel del catalogo "rappresenta" una figura intera,
-e il colore di quel pixel dice già com'è fatta. Una `c` nera, dentro l'insieme,
-dà una figura tutta d'un pezzo. Una `c` vicino al bordo dà una figura
-frastagliata e piena di dettagli. Una `c` lontana dal bordo dà una polvere di
-punti sparsi.
+Per la dicotomia di Fatou–Julia, il colore di un pixel `c` del catalogo
+determina la topologia della figura corrispondente: nero (`c ∈ M`) indica
+`J_c` connesso, colorato (`c ∉ M`) indica un insieme di Cantor. Nei punti di
+Misiurewicz, inoltre, `M` vicino a `c` e `J_c` vicino a `c` sono
+asintoticamente simili (Tan Lei, 1990). Per questo la figura somiglia alla
+zona del catalogo da cui la si è scelta.
 
 ### La `c` in alto
 
@@ -140,10 +138,9 @@ mostrano le cifre che avevi nel catalogo quando hai scelto `c`.
 4. Premi di nuovo **Y** e torni al catalogo esattamente dove eri, pronta a
    scegliere un punto vicino e a confrontare le due figure.
 
-Nell'animazione in alto, dopo lo zoom, la `c` scorre lungo un cerchio e per
-ogni posizione si vede la figura corrispondente: la Julia si deforma, si
-spezza in polvere quando `c` esce dall'insieme e si ricompatta quando ci
-rientra.
+Nell'animazione in alto, dopo lo zoom, `c` percorre la circonferenza
+`|c| = 0,7885` e per ogni valore è mostrato `K_c`: connesso per `c ∈ M`,
+insieme di Cantor per `c ∉ M`.
 
 In codice: `fractal_view_toggle_mode()` in `src/fractal.c`. La vista
 (`fractal_view` in `src/fractal.h`) tiene sia il centro dello schermo sia la
