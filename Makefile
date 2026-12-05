@@ -1,7 +1,7 @@
 CC     ?= cc
 CFLAGS ?= -std=c11 -O2 -Wall -Wextra
 
-# Opzioni per compilare e collegare SDL2 (installata con: brew install sdl2).
+# SDL2 compile and link flags (install with: brew install sdl2).
 SDL_CFLAGS := $(shell sdl2-config --cflags)
 SDL_LIBS   := $(shell sdl2-config --libs)
 
@@ -9,26 +9,26 @@ SDL_LIBS   := $(shell sdl2-config --libs)
 
 all: mandelbrot sim
 
-# Prova di mandelbrot() su tre punti.
+# mandelbrot() on three test points.
 mandelbrot: src/mandelbrot.c src/fractal.c src/fractal.h src/fractal_loops.h
 	$(CC) $(CFLAGS) -o $@ src/mandelbrot.c src/fractal.c -lm
 
-# Simulatore del display del Pico in una finestra.
+# Desktop simulator of the Pico display.
 sim: src/sim.c src/fractal.c src/fractal.h src/fractal_loops.h src/overlay.c src/overlay.h
 	$(CC) $(CFLAGS) $(SDL_CFLAGS) -o $@ src/sim.c src/fractal.c src/overlay.c $(SDL_LIBS) -lm
 
 run: sim
 	./sim
 
-# Banco di prova: tempi e impronta dei risultati su viste fisse.
+# Benchmark: timings and result hashes on fixed views.
 bench: src/bench.c src/fractal.c src/fractal.h src/fractal_loops.h
 	$(CC) $(CFLAGS) -o $@ src/bench.c src/fractal.c -lm
 
-# --- Firmware per il Pico 2 ---------------------------------------------
-# Servono: il pico-sdk (qui sotto il percorso), CMake e il compilatore
-# arm-none-eabi-gcc (brew install --cask gcc-arm-embedded).
+# --- Pico 2 firmware -----------------------------------------------------
+# Requires the pico-sdk (path below), CMake and arm-none-eabi-gcc
+# (brew install --cask gcc-arm-embedded).
 PICO_SDK_PATH ?= $(HOME)/pico/pico-sdk
-# Cartella che contiene bin/arm-none-eabi-gcc.
+# Directory containing bin/arm-none-eabi-gcc.
 PICO_TOOLCHAIN_PATH ?= /Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi
 UF2 = pico/build/fractal_pico.uf2
 
@@ -39,14 +39,14 @@ pico:
 	      -DPICO_TOOLCHAIN_PATH=$(PICO_TOOLCHAIN_PATH) -DPICO_BOARD=pico2
 	cmake --build pico/build --parallel
 
-# Carica il firmware sulla scheda e la riavvia. La scheda deve essere in
-# modalità BOOTSEL (collegarla tenendo premuto il tasto BOOTSEL); se sta
-# già girando questo firmware, -f la porta in BOOTSEL da sola.
+# Flashes the firmware and reboots the board. The board must be in BOOTSEL
+# mode (plug it in while holding BOOTSEL); if it is already running this
+# firmware, -f reboots it into BOOTSEL automatically.
 flash: pico
 	picotool load -f -x $(UF2)
 
-# Carica sul Pico il banco di prova (pico/bench.c): i tempi escono sulla
-# seriale USB. Dopo, `make flash` rimette l'esploratore.
+# Flashes the benchmark (pico/bench.c); timings are printed over USB
+# serial. Run `make flash` afterwards to restore the explorer.
 pico-bench: pico
 	picotool load -f -x pico/build/fractal_bench.uf2
 

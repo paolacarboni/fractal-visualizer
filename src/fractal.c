@@ -4,10 +4,10 @@
 
 #define TWO_PI 6.283185307179586
 
-/* Iterazioni dopo cui la tavolozza ricomincia. */
+/* Iterations after which the palette repeats. */
 #define PALETTE_PERIOD 40
 
-/* Punto nella cardioide principale o nel bulbo di periodo 2. */
+/* Point inside the main cardioid or the period-2 bulb. */
 static int in_main_bulbs(double c_re, double c_im)
 {
     double im2 = c_im * c_im;
@@ -23,8 +23,8 @@ static int in_main_bulbs(double c_re, double c_im)
 }
 
 /*
- * Controllo dei cicli: z viene salvato alle iterazioni 8, 16, 32, ...;
- * se torna esattamente uguale al valore salvato, l'orbita è periodica.
+ * Cycle detection: z is saved at iterations 8, 16, 32, ...; if it returns
+ * exactly to the saved value, the orbit is periodic.
  */
 int mandelbrot(double c_re, double c_im, int max_iter)
 {
@@ -97,18 +97,18 @@ static int mandelbrot_f(float c_re, float c_im, int max_iter)
     return max_iter;
 }
 
-/* ------------------------------------------------ calcolo perturbativo
+/* -------------------------------------------- perturbation rendering
  *
- * L'orbita Z del centro della vista si calcola una volta in double; per
- * ogni pixel si itera in float solo lo scostamento d = z - Z:
+ * The orbit Z of the view centre is computed once in double; for each
+ * pixel only the deviation d = z - Z is iterated, in float:
  *
- *   d' = 2·Z·d + d² + dc      (dc = pixel - centro)
+ *   d' = 2·Z·d + d² + dc      (dc = pixel - centre)
  */
 #define REF_MAX 4096
 
 static struct {
     int valid;
-    int length;       /* indice dell'ultimo valore memorizzato */
+    int length;       /* index of the last stored value */
     double c_re;
     double c_im;
     float re[REF_MAX + 1];
@@ -117,7 +117,7 @@ static struct {
 
 int fractal_use_reference = 1;
 
-/* Orbita di riferimento fino al primo valore fuori dal cerchio, incluso. */
+/* Reference orbit up to and including the first value outside the circle. */
 static void reference_build(double c_re, double c_im, int max_iter)
 {
     double z_re = 0.0;
@@ -141,8 +141,8 @@ static void reference_build(double c_re, double c_im, int max_iter)
 }
 
 /*
- * Rebasing: quando |z| < |d| o l'orbita di riferimento è finita, d prende
- * il valore di z e si riparte da Z[0] = 0.
+ * Rebasing: when |z| < |d| or the reference orbit has ended, d takes the
+ * value of z and the reference restarts from Z[0] = 0.
  */
 static int mandelbrot_from_reference(double c_re, double c_im, int max_iter)
 {
@@ -181,7 +181,7 @@ static int mandelbrot_from_reference(double c_re, double c_im, int max_iter)
     return max_iter;
 }
 
-/* ------------------------------------------------------------ famiglie */
+/* ------------------------------------------------------------ families */
 
 #define REAL       double
 #define NAME(x)    x##_d
@@ -209,13 +209,13 @@ static int mandelbrot_from_reference(double c_re, double c_im, int max_iter)
 
 static const struct {
     const char *name;
-    int flip;             /* 1 = capovolta in verticale */
+    int flip;             /* 1 = mirrored vertically */
     int start_mode;
-    double catalog_re;    /* vista di partenza del catalogo */
+    double catalog_re;    /* starting view of the catalog */
     double catalog_im;
     double catalog_width;
-    double figure_width;  /* larghezza di partenza della figura, centrata in 0 */
-    double k_re;          /* costante della figura se si parte da lì */
+    double figure_width;  /* starting width of the figure, centred on 0 */
+    double k_re;          /* figure constant when starting from the figure */
     double k_im;
 } FAMILIES[FAMILY_COUNT] = {
     [FAMILY_MANDELBROT]   = {"Mandelbrot",      0, MODE_CATALOG, -0.75, 0.0,  3.0, 3.4, 0.0,  0.0},
@@ -223,10 +223,10 @@ static const struct {
     [FAMILY_TRICORN]      = {"Tricorn",         0, MODE_CATALOG, -0.3,  0.0,  4.2, 3.6, 0.0,  0.0},
     [FAMILY_MULTIBROT3]   = {"Multibrot 3",     0, MODE_CATALOG,  0.0,  0.0,  3.0, 3.0, 0.0,  0.0},
     [FAMILY_MULTIBROT4]   = {"Multibrot 4",     0, MODE_CATALOG,  0.0,  0.0,  3.0, 3.0, 0.0,  0.0},
-    [FAMILY_HEART]        = {"Cuore",           0, MODE_CATALOG, -0.3,  0.0,  4.0, 3.6, 0.0,  0.0},
-    [FAMILY_BUFFALO]      = {"Bufalo",          1, MODE_CATALOG, -0.85, 0.55, 3.2, 3.6, 0.0,  0.0},
-    [FAMILY_INVERSE]      = {"Inverso",         0, MODE_CATALOG,  1.4,  0.0,  5.6, 3.4, 0.0,  0.0},
-    [FAMILY_CUSTOM]       = {"Personalizzata",  0, MODE_CATALOG, -0.6,  0.0,  3.6, 3.6, 0.0,  0.0},
+    [FAMILY_HEART]        = {"Heart",           0, MODE_CATALOG, -0.3,  0.0,  4.0, 3.6, 0.0,  0.0},
+    [FAMILY_BUFFALO]      = {"Buffalo",         1, MODE_CATALOG, -0.85, 0.55, 3.2, 3.6, 0.0,  0.0},
+    [FAMILY_INVERSE]      = {"Inverse",         0, MODE_CATALOG,  1.4,  0.0,  5.6, 3.4, 0.0,  0.0},
+    [FAMILY_CUSTOM]       = {"Custom",          0, MODE_CATALOG, -0.6,  0.0,  3.6, 3.6, 0.0,  0.0},
 };
 
 void fractal_view_reset(fractal_view *v)
@@ -290,10 +290,10 @@ const char *fractal_family_name(const fractal_view *v)
 
 const char *fractal_mode_name(const fractal_view *v)
 {
-    return v->mode == MODE_CATALOG ? "catalogo" : "figura";
+    return v->mode == MODE_CATALOG ? "catalog" : "figure";
 }
 
-/* A 1e-3 il passo tra due pixel è ancora circa 30 volte la precisione del float. */
+/* At 1e-3 the pixel spacing is still about 30 times the float precision. */
 double fractal_float_limit = 1e-3;
 
 static int wants_reference(const fractal_view *v)
@@ -335,7 +335,7 @@ int fractal_auto_iter(double width)
     if (zoom < 1.0) {
         zoom = 1.0;
     }
-    /* +50 iterazioni a ogni raddoppio dello zoom */
+    /* +50 iterations per zoom doubling */
     return 100 + (int)(50.0 * log2(zoom));
 }
 
@@ -344,7 +344,7 @@ static uint16_t rgb565(int r, int g, int b)
     return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
 }
 
-/* Canale della tavolozza: coseno tra 0 e 255. */
+/* Palette channel: cosine between 0 and 255. */
 static int wave(double t, double phase)
 {
     return (int)(127.5 + 127.5 * cos(TWO_PI * (t + phase)));
@@ -356,15 +356,15 @@ uint16_t fractal_color(int n, int max_iter, int palette)
         return 0;
     }
 
-    /* Fasi di rosso, verde e blu per ogni tavolozza. */
+    /* Red, green and blue phases for each palette. */
     static const double PHASES[PALETTE_COUNT][3] = {
-        {0.50, 0.60, 0.70}, /* oceano */
-        {0.80, 0.90, 0.30}, /* fuoco */
-        {0.00, 0.33, 0.67}, /* arcobaleno */
+        {0.50, 0.60, 0.70}, /* ocean */
+        {0.80, 0.90, 0.30}, /* fire */
+        {0.00, 0.33, 0.67}, /* rainbow */
     };
     palette = palette % PALETTE_COUNT;
 
-    /* I colori sono PALETTE_PERIOD per tavolozza: calcolati una volta. */
+    /* PALETTE_PERIOD colours per palette, computed once. */
     static uint16_t table[PALETTE_COUNT][PALETTE_PERIOD];
     static int table_ready = 0;
 

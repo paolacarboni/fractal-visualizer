@@ -1,4 +1,4 @@
-/* Prova di mandelbrot() su tre punti. */
+/* mandelbrot() on three test points. */
 #include <stdio.h>
 
 #include "fractal.h"

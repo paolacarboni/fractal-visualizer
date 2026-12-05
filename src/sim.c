@@ -1,17 +1,17 @@
 /*
- * Simulatore su PC del display del Pico (Waveshare Pico-LCD-1.3, 240x240).
+ * Desktop simulator of the Pico display (Waveshare Pico-LCD-1.3, 240x240).
  *
- *   frecce   sposta la vista
- *   A / B    zoom avanti / indietro
- *   X        tavolozza
- *   Y        catalogo <-> figura
- *   F        famiglia successiva
- *   R        vista iniziale
- *   Esc / Q  esci
+ *   arrows   pan
+ *   A / B    zoom in / out
+ *   X        palette
+ *   Y        catalog <-> figure
+ *   F        next family
+ *   R        starting view
+ *   Esc / Q  quit
  *
- * ./sim --snapshot file.bmp [famiglia [tasti]] salva la vista in un BMP
- * senza aprire la finestra; tasti è una sequenza come "aay", con L R U D
- * per le frecce.
+ * ./sim --snapshot file.bmp [family [keys]] saves the view to a BMP
+ * without opening a window; keys is a sequence such as "aay", with
+ * L R U D for the arrows.
  */
 #include <SDL.h>
 #include <stdio.h>
@@ -27,12 +27,12 @@
 
 typedef fractal_view view;
 
-/* Larghezza della vista iniziale: riferimento per lo zoom nel titolo. */
+/* Starting view width: reference for the zoom factor in the title. */
 #define BASE_WIDTH 3.0
 
 static uint16_t framebuffer[LCD_W * LCD_H];
 
-/* Framebuffer con la sovrimpressione. */
+/* Framebuffer plus overlay. */
 static uint16_t screen[LCD_W * LCD_H];
 
 static void compose_screen(const view *v)
@@ -41,7 +41,7 @@ static void compose_screen(const view *v)
     overlay_draw(screen, LCD_W, LCD_H, v);
 }
 
-/* Restituisce il tetto di iterazioni usato. */
+/* Returns the iteration cap used. */
 static int render(const view *v)
 {
     int max_iter = fractal_auto_iter(v->width);
@@ -61,7 +61,7 @@ static int render(const view *v)
     return max_iter;
 }
 
-/* Restituisce 1 se la vista è cambiata. */
+/* Returns 1 if the view changed. */
 static int handle_key(SDL_Keycode key, view *v)
 {
     double pan = v->width * 0.1;
@@ -86,12 +86,12 @@ static int save_snapshot(const char *path)
     SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormatFrom(
         screen, LCD_W, LCD_H, 16, LCD_W * 2, SDL_PIXELFORMAT_RGB565);
     if (surface == NULL) {
-        fprintf(stderr, "Errore SDL: %s\n", SDL_GetError());
+        fprintf(stderr, "SDL error: %s\n", SDL_GetError());
         return 1;
     }
     int result = SDL_SaveBMP(surface, path);
     if (result != 0) {
-        fprintf(stderr, "Impossibile scrivere %s: %s\n", path, SDL_GetError());
+        fprintf(stderr, "Cannot write %s: %s\n", path, SDL_GetError());
     }
     SDL_FreeSurface(surface);
     return result != 0;
@@ -120,12 +120,12 @@ int main(int argc, char **argv)
         return save_snapshot(argv[2]);
     }
     if (argc != 1) {
-        fprintf(stderr, "Uso: %s [--snapshot file.bmp [famiglia [tasti]]]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--snapshot file.bmp [family [keys]]]\n", argv[0]);
         return 1;
     }
 
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        fprintf(stderr, "Errore SDL: %s\n", SDL_GetError());
+        fprintf(stderr, "SDL error: %s\n", SDL_GetError());
         return 1;
     }
 
@@ -140,7 +140,7 @@ int main(int argc, char **argv)
                             SDL_TEXTUREACCESS_STREAMING, LCD_W, LCD_H)
         : NULL;
     if (texture == NULL) {
-        fprintf(stderr, "Errore SDL: %s\n", SDL_GetError());
+        fprintf(stderr, "SDL error: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
 
             char title[160];
             snprintf(title, sizeof title,
-                     "%s (%s)  zoom %.3gx  centro (%.10g, %.10g)  %d iterazioni",
+                     "%s (%s)  zoom %.3gx  centre (%.10g, %.10g)  %d iterations",
                      fractal_family_name(&v), fractal_mode_name(&v),
                      BASE_WIDTH / v.width, v.center_re, v.center_im, max_iter);
             SDL_SetWindowTitle(window, title);

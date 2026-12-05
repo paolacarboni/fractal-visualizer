@@ -1,8 +1,8 @@
 /*
- * Banco di prova su viste fisse 240x240: miglior tempo su REPEATS
- * ripetizioni, percentuale di punti interni e impronta FNV-1a dei
- * risultati, per verificare che un'ottimizzazione non cambi l'immagine.
- * ./bench N forza N iterazioni su tutte le viste.
+ * Benchmark on fixed 240x240 views: best time over REPEATS runs,
+ * percentage of interior points and an FNV-1a hash of the results, to
+ * check that an optimisation does not change the image.
+ * ./bench N forces N iterations on every view.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -23,11 +23,11 @@ typedef struct {
 } view;
 
 static const view VIEWS[] = {
-    {"vista iniziale",          -0.75,     0.0,      3.0},
-    {"bulbo in alto (per. 3)",  -0.125,    0.745,    0.3},
-    {"bulbo a sinistra (p. 4)", -1.31,     0.0,      0.15},
+    {"starting view",           -0.75,     0.0,      3.0},
+    {"top bulb (period 3)",     -0.125,    0.745,    0.3},
+    {"left bulb (period 4)",    -1.31,     0.0,      0.15},
     {"mini Mandelbrot",         -1.7549,   0.0,      0.05},
-    {"valle dei cavallucci",    -0.745,    0.113,    0.005},
+    {"seahorse valley",         -0.745,    0.113,    0.005},
 };
 #define VIEW_COUNT (sizeof VIEWS / sizeof VIEWS[0])
 
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
 {
     int forced_iter = argc > 1 ? atoi(argv[1]) : 0;
 
-    printf("%-26s %5s %8s %9s  %s\n", "vista", "iter", "dentro", "ms", "impronta");
+    printf("%-26s %5s %8s %9s  %s\n", "view", "iter", "inside", "ms", "hash");
 
     for (size_t i = 0; i < VIEW_COUNT; i++) {
         const view *v = &VIEWS[i];

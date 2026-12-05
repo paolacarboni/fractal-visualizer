@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* PPM binario: intestazione di testo seguita dai byte RGB. */
+/* Binary PPM: text header followed by RGB bytes. */
 static int write_ppm(FILE *f, const uint8_t *pixels, int width, int height)
 {
     fprintf(f, "P6\n%d %d\n255\n", width, height);
@@ -11,7 +11,7 @@ static int write_ppm(FILE *f, const uint8_t *pixels, int width, int height)
     return fwrite(pixels, 1, count, f) == count ? 0 : -1;
 }
 
-/* Scrive un intero senza segno in little endian, come richiede il BMP. */
+/* Unsigned little-endian integer, as BMP requires. */
 static void put_le(uint8_t *dst, uint32_t value, int bytes)
 {
     for (int i = 0; i < bytes; i++) {
@@ -20,9 +20,8 @@ static void put_le(uint8_t *dst, uint32_t value, int bytes)
 }
 
 /*
- * BMP a 24 bit non compresso. Particolarità del formato: le righe vanno
- * dal basso verso l'alto, i canali sono in ordine B, G, R e ogni riga è
- * riempita fino a un multiplo di 4 byte.
+ * Uncompressed 24-bit BMP: rows bottom to top, channels in B, G, R order,
+ * each row padded to a multiple of 4 bytes.
  */
 static int write_bmp(FILE *f, const uint8_t *pixels, int width, int height)
 {
@@ -33,13 +32,13 @@ static int write_bmp(FILE *f, const uint8_t *pixels, int width, int height)
     uint8_t header[54] = {0};
     header[0] = 'B';
     header[1] = 'M';
-    put_le(header + 2, 54 + data_size, 4); /* dimensione del file */
-    put_le(header + 10, 54, 4);            /* inizio dei pixel */
-    put_le(header + 14, 40, 4);            /* dimensione dell'intestazione */
+    put_le(header + 2, 54 + data_size, 4); /* file size */
+    put_le(header + 10, 54, 4);            /* pixel data offset */
+    put_le(header + 14, 40, 4);            /* header size */
     put_le(header + 18, (uint32_t)width, 4);
     put_le(header + 22, (uint32_t)height, 4);
-    put_le(header + 26, 1, 2);             /* piani */
-    put_le(header + 28, 24, 2);            /* bit per pixel */
+    put_le(header + 26, 1, 2);             /* planes */
+    put_le(header + 28, 24, 2);            /* bits per pixel */
     put_le(header + 34, data_size, 4);
 
     if (fwrite(header, 1, sizeof header, f) != sizeof header) {
@@ -68,7 +67,7 @@ int image_write(const char *path, const uint8_t *pixels, int width, int height)
     int is_ppm = ext != NULL && strcmp(ext, ".ppm") == 0;
     int is_bmp = ext != NULL && strcmp(ext, ".bmp") == 0;
     if (!is_ppm && !is_bmp) {
-        fprintf(stderr, "Estensione non supportata: usa .ppm o .bmp\n");
+        fprintf(stderr, "Unsupported extension: use .ppm or .bmp\n");
         return -1;
     }
 
@@ -84,7 +83,7 @@ int image_write(const char *path, const uint8_t *pixels, int width, int height)
         result = -1;
     }
     if (result != 0) {
-        fprintf(stderr, "Errore di scrittura su %s\n", path);
+        fprintf(stderr, "Write error on %s\n", path);
     }
     return result;
 }

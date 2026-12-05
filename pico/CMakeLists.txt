@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.13)
 
-# La scheda: Raspberry Pi Pico 2 (chip RP2350, core Arm).
-set(PICO_BOARD pico2 CACHE STRING "Scheda di destinazione")
+# Target board: Raspberry Pi Pico 2 (RP2350).
+set(PICO_BOARD pico2 CACHE STRING "Target board")
 
-# Aggancia il pico-sdk: legge la variabile PICO_SDK_PATH.
+# Pulls in the pico-sdk from PICO_SDK_PATH.
 include(pico_sdk_import.cmake)
 
 project(fractal_pico C CXX ASM)
@@ -14,22 +14,22 @@ pico_sdk_init()
 add_executable(fractal_pico
     main.c
     lcd.c
-    ../src/fractal.c   # lo stesso nucleo di calcolo del simulatore
-    ../src/overlay.c   # mirino e costante sopra l'immagine
+    ../src/fractal.c   # same computation core as the simulator
+    ../src/overlay.c   # crosshair and value of c
 )
 
 target_include_directories(fractal_pico PRIVATE ../src)
 target_compile_options(fractal_pico PRIVATE -Wall -Wextra)
 target_link_libraries(fractal_pico pico_stdlib pico_multicore hardware_spi)
 
-# printf sulla porta USB invece che sui pin della seriale.
+# printf over USB instead of the UART pins.
 pico_enable_stdio_usb(fractal_pico 1)
 pico_enable_stdio_uart(fractal_pico 0)
 
-# Produce anche il file .uf2, quello che si carica sulla scheda.
+# Also produce the .uf2 file to flash.
 pico_add_extra_outputs(fractal_pico)
 
-# --- Banco di prova: misura i tempi di calcolo sul Pico (make pico-bench) ---
+# --- Benchmark: timings on the Pico (make pico-bench) ---
 add_executable(fractal_bench
     bench.c
     ../src/fractal.c

@@ -6,7 +6,7 @@
 #define WHITE 0xFFFF
 #define BLACK 0x0000
 
-/* Font 5x7: un byte per riga, il bit 4 è la colonna 0. */
+/* 5x7 font: one byte per row, bit 4 is column 0. */
 #define GLYPH_W 5
 #define GLYPH_H 7
 #define SCALE   2
@@ -31,7 +31,7 @@ static const uint8_t GLYPH_DOT[GLYPH_H]   = {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C,
 static const uint8_t GLYPH_I[GLYPH_H]     = {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E};
 static const uint8_t GLYPH_C[GLYPH_H]     = {0x00, 0x00, 0x0E, 0x10, 0x10, 0x11, 0x0E};
 
-/* NULL per i caratteri non previsti: resta uno spazio. */
+/* NULL for unsupported characters, drawn as a space. */
 static const uint8_t *glyph_for(char ch)
 {
     if (ch >= '0' && ch <= '9') {
@@ -67,7 +67,7 @@ static void fill_rect(int x, int y, int w, int h, uint16_t color)
     }
 }
 
-/* Testo bianco con bordo nero, leggibile su qualsiasi colore. */
+/* White text with a black outline, readable on any colour. */
 static void draw_text(int x, int y, const char *text)
 {
     for (int pass = 0; pass < 2; pass++) {
@@ -94,7 +94,7 @@ static void draw_text(int x, int y, const char *text)
     }
 }
 
-/* Mirino: quattro trattini, centro scoperto. */
+/* Crosshair: four ticks around an open centre. */
 static void draw_crosshair(int cx, int cy)
 {
     const int gap = 3;
@@ -111,7 +111,7 @@ static void draw_crosshair(int cx, int cy)
     }
 }
 
-/* Decimali necessari a distinguere due pixel adiacenti, tra 3 e 14. */
+/* Decimals needed to tell two adjacent pixels apart, between 3 and 14. */
 static int decimals_for(double view_width, int pixels)
 {
     if (view_width <= 0.0) {
@@ -124,7 +124,7 @@ static int decimals_for(double view_width, int pixels)
     return decimals > 14 ? 14 : decimals;
 }
 
-/* Numero complesso su due righe: parte reale, poi parte immaginaria. */
+/* Complex number on two lines: real part, then imaginary part. */
 static void draw_complex(int y, char label, double re, double im, int decimals)
 {
     char line[32];

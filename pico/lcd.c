@@ -4,18 +4,18 @@
 #include "hardware/spi.h"
 #include "pico/stdlib.h"
 
-/* Piedinatura della scheda Waveshare. */
-#define PIN_DC   8  /* 0 = comando, 1 = dati */
+/* Waveshare board pinout. */
+#define PIN_DC   8  /* 0 = command, 1 = data */
 #define PIN_CS   9
 #define PIN_SCK  10
 #define PIN_MOSI 11
 #define PIN_RST  12
-#define PIN_BL   13 /* retroilluminazione */
+#define PIN_BL   13 /* backlight */
 
 #define LCD_SPI      spi1
 #define LCD_SPI_BAUD (40 * 1000 * 1000) /* 40 MHz */
 
-/* Tasti attivi bassi. */
+/* Buttons are active low. */
 static const struct {
     uint pin;
     uint32_t mask;
@@ -41,7 +41,7 @@ static void lcd_command(uint8_t command, const uint8_t *data, size_t length)
     }
 }
 
-/* lcd_cmd(0x36, 0x70): comando 0x36 con il dato 0x70. */
+/* lcd_cmd(0x36, 0x70): command 0x36 with data byte 0x70. */
 #define lcd_cmd(command, ...)                                    \
     do {                                                         \
         const uint8_t data_[] = {__VA_ARGS__};                   \
@@ -57,7 +57,7 @@ static void output_pin(uint pin, int value)
 
 void lcd_init(void)
 {
-    /* Niente MISO: GP12 è il reset del display. */
+    /* No MISO: GP12 is the display reset. */
     spi_init(LCD_SPI, LCD_SPI_BAUD);
     gpio_set_function(PIN_SCK, GPIO_FUNC_SPI);
     gpio_set_function(PIN_MOSI, GPIO_FUNC_SPI);
@@ -79,8 +79,8 @@ void lcd_init(void)
     gpio_put(PIN_RST, 1);
     sleep_ms(120);
 
-    /* Sequenza di inizializzazione della demo Waveshare. */
-    lcd_cmd(0x36, 0x70); /* orientamento */
+    /* Initialisation sequence from the Waveshare demo. */
+    lcd_cmd(0x36, 0x70); /* orientation */
     lcd_cmd(0x3A, 0x05); /* RGB565 */
     lcd_cmd(0xB2, 0x0C, 0x0C, 0x00, 0x33, 0x33);
     lcd_cmd(0xB7, 0x35);
@@ -95,7 +95,7 @@ void lcd_init(void)
                   0x4C, 0x18, 0x0D, 0x0B, 0x1F, 0x23);
     lcd_cmd(0xE1, 0xD0, 0x04, 0x0C, 0x11, 0x13, 0x2C, 0x3F, 0x44,
                   0x51, 0x2F, 0x1F, 0x1F, 0x20, 0x23);
-    lcd_command(0x21, NULL, 0); /* inversione colori, richiesta dal pannello */
+    lcd_command(0x21, NULL, 0); /* colour inversion, required by this panel */
     lcd_command(0x11, NULL, 0); /* sleep out */
     sleep_ms(120);
     lcd_command(0x29, NULL, 0); /* display on */
@@ -105,9 +105,9 @@ void lcd_show(const uint16_t *framebuffer)
 {
     lcd_cmd(0x2A, 0, 0, 0, LCD_W - 1);
     lcd_cmd(0x2B, 0, 0, 0, LCD_H_PIXELS - 1);
-    lcd_command(0x2C, NULL, 0); /* scrittura memoria */
+    lcd_command(0x2C, NULL, 0); /* memory write */
 
-    /* Parole SPI da 16 bit: byte alto per primo, senza scambi nel framebuffer. */
+    /* 16-bit SPI words: high byte first, no byte swapping in the framebuffer. */
     spi_set_format(LCD_SPI, 16, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
     gpio_put(PIN_DC, 1);
     gpio_put(PIN_CS, 0);

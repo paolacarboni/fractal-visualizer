@@ -1,19 +1,19 @@
 /*
- * Cicli delle famiglie. Non è un header normale: fractal.c lo include due
- * volte, una in double e una in float, ridefinendo
+ * Family loops. Not a regular header: fractal.c includes it twice, once
+ * for double and once for float, redefining
  *
- *   REAL        tipo dei numeri
- *   NAME(x)     nome della funzione (x_d, x_f)
- *   R(x)        costante nel tipo giusto: scrivere R(2.0), mai 2.0, che
- *               farebbe il conto in double anche nella versione float
- *   ABS(x)      valore assoluto nel tipo giusto
- *   MANDELBROT  funzione per il catalogo del Mandelbrot
+ *   REAL        number type
+ *   NAME(x)     function name (x_d, x_f)
+ *   R(x)        constant of the right type: write R(2.0), never 2.0, which
+ *               would turn the float version back into double arithmetic
+ *   ABS(x)      absolute value of the right type
+ *   MANDELBROT  function used for the Mandelbrot catalog
  *
- * Ogni funzione riceve z di partenza e costante c: catalogo e figura
- * cambiano solo quale dei due è il pixel.
+ * Every function takes the starting z and the constant c: catalog and
+ * figure differ only in which of the two is the pixel.
  */
 
-/* z² + c con z di partenza qualsiasi: le Julia. */
+/* z² + c from any starting z: Julia sets. */
 static int NAME(julia)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -27,7 +27,7 @@ static int NAME(julia)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
     return max_iter;
 }
 
-/* Burning Ship: valore assoluto di z_re e z_im prima del quadrato. */
+/* Burning Ship: absolute value of z_re and z_im before squaring. */
 static int NAME(burning_ship)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -42,7 +42,7 @@ static int NAME(burning_ship)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int ma
     return max_iter;
 }
 
-/* Tricorn: coniugato di z al quadrato. */
+/* Tricorn: conjugate of z, squared. */
 static int NAME(tricorn)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -73,7 +73,7 @@ static int NAME(multibrot3)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_
     return max_iter;
 }
 
-/* Multibrot 4: z⁴ + c, come quadrato del quadrato. */
+/* Multibrot 4: z⁴ + c, as the square of the square. */
 static int NAME(multibrot4)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -88,7 +88,7 @@ static int NAME(multibrot4)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_
     return max_iter;
 }
 
-/* Cuore: valore assoluto di z_re nel prodotto. */
+/* Heart: absolute value of z_re in the product. */
 static int NAME(heart)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -102,7 +102,7 @@ static int NAME(heart)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
     return max_iter;
 }
 
-/* Bufalo: valore assoluto delle due parti di z². */
+/* Buffalo: absolute value of both parts of z². */
 static int NAME(buffalo)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
     for (int n = 0; n < max_iter; n++) {
@@ -117,9 +117,9 @@ static int NAME(buffalo)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_ite
 }
 
 /*
- * Formula personalizzata, da modificare. Ora è il "Celtic": valore
- * assoluto sulla parte reale di z². Se la figura esce dallo schermo, va
- * corretta la vista di partenza in FAMILIES (fractal.c).
+ * Custom formula, meant to be edited. Currently the "Celtic": absolute
+ * value of the real part of z². If the shape leaves the screen, adjust
+ * its starting view in FAMILIES (fractal.c).
  */
 static int NAME(custom)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter)
 {
@@ -135,8 +135,8 @@ static int NAME(custom)(REAL z_re, REAL z_im, REAL c_re, REAL c_im, int max_iter
 }
 
 /*
- * Calcola il pixel (p_re, p_im) per la famiglia e il modo indicati.
- * (k_re, k_im) è la costante della figura; flip capovolge l'immagine.
+ * Iterations for pixel (p_re, p_im) in the given family and mode.
+ * (k_re, k_im) is the figure constant; flip mirrors the image vertically.
  */
 static int NAME(iterate)(int family, int mode, int flip, REAL p_re, REAL p_im,
                          REAL k_re, REAL k_im, int max_iter)

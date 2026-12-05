@@ -1,14 +1,14 @@
 /*
- * Esploratore di frattali sul Pico 2 con display Waveshare Pico-LCD-1.3.
+ * Fractal explorer on the Pico 2 with the Waveshare Pico-LCD-1.3 display.
  *
- *   joystick           sposta la vista
- *   clic del joystick  famiglia successiva
- *   A / B              zoom avanti / indietro
- *   X                  tavolozza
- *   Y                  catalogo <-> figura
- *   A e B insieme      vista iniziale
+ *   joystick           pan
+ *   joystick press     next family
+ *   A / B              zoom in / out
+ *   X                  palette
+ *   Y                  catalog <-> figure
+ *   A and B together   starting view
  *
- * Disegno progressivo e interrompibile (blocchi 8, 4, 2, 1), su due core.
+ * Progressive, interruptible rendering (blocks 8, 4, 2, 1) on both cores.
  */
 #include <stdio.h>
 #include <string.h>
@@ -24,14 +24,14 @@ typedef fractal_view view;
 
 #define FIRST_BLOCK 8
 
-/* Spostamento per scatto: multiplo di FIRST_BLOCK, così i punti già
- * calcolati restano sulla griglia dei passaggi. */
+/* Pan step: a multiple of FIRST_BLOCK, so computed points stay on the
+ * pass grid. */
 #define PAN_PIXELS 24
-_Static_assert(PAN_PIXELS % FIRST_BLOCK == 0, "PAN_PIXELS deve essere multiplo di FIRST_BLOCK");
+_Static_assert(PAN_PIXELS % FIRST_BLOCK == 0, "PAN_PIXELS must be a multiple of FIRST_BLOCK");
 
 static uint16_t framebuffer[LCD_W * LCD_H_PIXELS];
 
-/* Framebuffer con la sovrimpressione: quello pulito resta scorrevole. */
+/* Framebuffer plus overlay; the clean one stays scrollable. */
 static uint16_t screen[LCD_W * LCD_H_PIXELS];
 
 static void show(const fractal_view *v)
@@ -42,9 +42,9 @@ static void show(const fractal_view *v)
 }
 
 /*
- * Livello di ogni tessera 8x8: lato dei blocchi dell'ultimo passaggio
- * fatto (8, 4, 2, 1), LEVEL_NONE se va ricalcolata. Il passaggio a
- * blocchi b lavora sulle tessere al livello 2*b.
+ * Level of each 8x8 tile: block size of the last pass done on it
+ * (8, 4, 2, 1), LEVEL_NONE if it must be recomputed. The pass with block
+ * size b works on tiles at level 2*b.
  */
 #define CELLS_X (LCD_W / FIRST_BLOCK)
 #define CELLS_Y (LCD_H_PIXELS / FIRST_BLOCK)
@@ -58,7 +58,7 @@ static void levels_reset(void)
     memset(levels, LEVEL_NONE, sizeof levels);
 }
 
-/* Come scroll_framebuffer, in tessere; la striscia scoperta diventa LEVEL_NONE. */
+/* Like scroll_framebuffer, in tiles; the uncovered strip becomes LEVEL_NONE. */
 static void scroll_levels(int dx, int dy)
 {
     for (int y = 0; y < CELLS_Y; y++) {
@@ -91,7 +91,7 @@ static void fill_block(int px, int py, int block, uint16_t color)
     }
 }
 
-/* Sposta l'immagine di dx pixel a destra e dy in basso; la striscia scoperta resta sporca. */
+/* Moves the image dx pixels right and dy down; the uncovered strip keeps stale pixels. */
 static void scroll_framebuffer(int dx, int dy)
 {
     for (int y = 0; y < LCD_H_PIXELS; y++) {
@@ -113,14 +113,14 @@ static void scroll_framebuffer(int dx, int dy)
     }
 }
 
-/* Passaggio corrente: scritto dal core 0 prima di avviare il core 1, poi solo letto. */
+/* Current pass: written by core 0 before starting core 1, then read-only. */
 static struct {
     view v;
     int block;
     int max_iter;
 } job;
 
-/* Messa a 1 dal core 0 alla pressione di un tasto; controllata a ogni tessera. */
+/* Set by core 0 when a button is pressed; checked at every tile. */
 static volatile int stop_requested;
 
 static void render_cell(int cx, int cy, int block, double step)
@@ -130,7 +130,7 @@ static void render_cell(int cx, int cy, int block, double step)
 
     for (int py = y0; py < y0 + FIRST_BLOCK; py += block) {
         for (int px = x0; px < x0 + FIRST_BLOCK; px += block) {
-            /* già calcolato nel passaggio precedente */
+            /* already computed by the previous pass */
             if (block < FIRST_BLOCK &&
                 px % (2 * block) == 0 && py % (2 * block) == 0) {
                 continue;
@@ -145,7 +145,7 @@ static void render_cell(int cx, int cy, int block, double step)
     }
 }
 
-/* Core 0: file di tessere pari; core 1: dispari. Alternate per bilanciare il carico. */
+/* Core 0: even tile rows; core 1: odd ones. Interleaved to balance the load. */
 static void render_rows(int core)
 {
     int block = job.block;
@@ -153,7 +153,7 @@ static void render_rows(int core)
 
     for (int cy = core; cy < CELLS_Y; cy += 2) {
         for (int cx = 0; cx < CELLS_X; cx++) {
-            /* Il primo passaggio non si interrompe: tenendo premuto la vista avanza. */
+            /* The first pass is never interrupted, so holding a button keeps the view moving. */
             if (core == 0 && block < FIRST_BLOCK && buttons_read() != 0) {
                 stop_requested = 1;
             }
@@ -182,7 +182,7 @@ static int any_cell_at(int level)
     return 0;
 }
 
-/* Core 1: attende il via sulla FIFO, calcola le sue file, risponde. */
+/* Core 1: waits for the start signal on the FIFO, renders its rows, replies. */
 static void core1_main(void)
 {
     while (1) {
@@ -192,7 +192,7 @@ static void core1_main(void)
     }
 }
 
-/* Passaggi 8x8, 4x4, 2x2, 1x1. Restituisce 0 se interrotta; si riprende richiamandola. */
+/* Passes 8x8, 4x4, 2x2, 1x1. Returns 0 if interrupted; calling it again resumes. */
 static int render(const view *v)
 {
     job.v = *v;
@@ -217,7 +217,7 @@ static int render(const view *v)
         }
 
         show(v);
-        printf("blocchi %dx%d: %lu ms (%d iterazioni, larghezza %g)\n",
+        printf("blocks %dx%d: %lu ms (%d iterations, width %g)\n",
                block, block,
                (unsigned long)(to_ms_since_boot(get_absolute_time()) - start_ms),
                job.max_iter, v->width);
@@ -230,7 +230,7 @@ static void wait_release(uint32_t mask)
     while (buttons_read() & mask) {
         sleep_ms(10);
     }
-    sleep_ms(20); /* antirimbalzo */
+    sleep_ms(20); /* debounce */
 }
 
 static void apply_buttons(uint32_t pressed, view *v)
@@ -271,7 +271,7 @@ static void apply_buttons(uint32_t pressed, view *v)
         v->width *= 1.5;
     }
 
-    /* Una volta per pressione; spostamento e zoom invece si ripetono. */
+    /* Once per press; pan and zoom repeat while held. */
     if (pressed & BTN_X) {
         v->palette = (v->palette + 1) % PALETTE_COUNT;
         wait_release(BTN_X);
@@ -303,7 +303,7 @@ int main(void)
     stdio_init_all();
     lcd_init();
 
-    /* Tabella dei colori costruita prima di avviare il secondo core. */
+    /* Build the colour table before starting the second core. */
     fractal_color(0, 1, 0);
 
     multicore_launch_core1(core1_main);

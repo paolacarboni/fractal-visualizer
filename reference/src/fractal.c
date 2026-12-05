@@ -3,9 +3,8 @@
 #include <math.h>
 
 /*
- * Cardioide principale e bulbo di periodo 2: i punti al loro interno
- * appartengono di sicuro all'insieme. Riconoscerli con una formula evita
- * di iterarli fino a max_iter, che è il caso più costoso.
+ * Main cardioid and period-2 bulb: points inside are in the set. Testing
+ * them in closed form avoids iterating them up to max_iter.
  */
 static int in_main_bulbs(double c_re, double c_im)
 {
@@ -14,11 +13,11 @@ static int in_main_bulbs(double c_re, double c_im)
     double x = c_re - 0.25;
     double q = x * x + im2;
     if (q * (q + x) <= 0.25 * im2) {
-        return 1; /* cardioide */
+        return 1; /* cardioid */
     }
 
     double x1 = c_re + 1.0;
-    return x1 * x1 + im2 <= 0.0625; /* bulbo di periodo 2 */
+    return x1 * x1 + im2 <= 0.0625; /* period-2 bulb */
 }
 
 double mandelbrot_smooth(double c_re, double c_im, int max_iter)
@@ -36,8 +35,8 @@ double mandelbrot_smooth(double c_re, double c_im, int max_iter)
 
         if (re2 + im2 > FRACTAL_BAILOUT2) {
             /*
-             * Conteggio continuo: n + 1 - log2(log|z|).
-             * log|z| = 0.5 * log(|z|^2), così si evita la radice quadrata.
+             * Smooth count: n + 1 - log2(log|z|), with
+             * log|z| = 0.5 * log(|z|^2) to avoid the square root.
              */
             double log_z = 0.5 * log(re2 + im2);
             return (double)n + 1.0 - log(log_z) / log(2.0);
@@ -53,7 +52,7 @@ double mandelbrot_smooth(double c_re, double c_im, int max_iter)
 
 int fractal_auto_iter(double width)
 {
-    /* 3.0 è la larghezza della vista completa: lì zoom = 1. */
+    /* 3.0 is the width of the full view: zoom = 1. */
     double zoom = 3.0 / width;
     if (zoom < 1.0) {
         zoom = 1.0;
@@ -64,7 +63,7 @@ int fractal_auto_iter(double width)
 void fractal_pixel_to_point(const fractal_view *view, int img_w, int img_h,
                             int px, int py, double *c_re, double *c_im)
 {
-    /* Stesso passo sui due assi: i pixel sono quadrati. */
+    /* Same step on both axes: square pixels. */
     double step = view->width / (double)img_w;
 
     *c_re = view->center_re + ((double)px - 0.5 * (double)img_w) * step;

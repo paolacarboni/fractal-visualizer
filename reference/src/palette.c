@@ -6,10 +6,9 @@
 #define TWO_PI 6.283185307179586
 
 /*
- * Tavolozza a coseni: ogni canale vale
+ * Cosine palette: each channel is
  *     base + amp * cos(2*pi * (freq * t + phase))
- * Cambiando le fasi dei tre canali si ottengono tavolozze molto diverse
- * con quattro numeri per canale e nessuna tabella in memoria.
+ * Four numbers per channel, no lookup table.
  */
 typedef struct {
     const char *name;
@@ -20,11 +19,11 @@ typedef struct {
 } cosine_palette;
 
 static const cosine_palette PALETTES[PALETTE_COUNT] = {
-    {"oceano",
+    {"ocean",
      {0.5, 0.5, 0.5}, {0.5, 0.5, 0.5}, {1.0, 1.0, 1.0}, {0.50, 0.60, 0.70}},
-    {"fuoco",
+    {"fire",
      {0.5, 0.5, 0.5}, {0.5, 0.5, 0.5}, {1.0, 1.0, 0.5}, {0.80, 0.90, 0.30}},
-    {"arcobaleno",
+    {"rainbow",
      {0.5, 0.5, 0.5}, {0.5, 0.5, 0.5}, {1.0, 1.0, 1.0}, {0.00, 0.33, 0.67}},
 };
 

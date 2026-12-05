@@ -18,11 +18,11 @@ test_fractal: tests/test_fractal.c $(CORE) $(HEADERS)
 test: test_fractal
 	./test_fractal
 
-# Tre viste di esempio, a zoom crescente.
+# Three sample views at increasing zoom.
 demo: fractal
-	./fractal -s 720x720 -o out/01-intero.bmp
-	./fractal -s 720x720 -x -0.7453 -y 0.1127 -w 0.0065 -p 1 -o out/02-valle-cavallucci.bmp
-	./fractal -s 720x720 -x -0.743643887 -y 0.131825904 -w 0.00005 -p 2 -o out/03-spirale.bmp
+	./fractal -s 720x720 -o out/01-full.bmp
+	./fractal -s 720x720 -x -0.7453 -y 0.1127 -w 0.0065 -p 1 -o out/02-seahorse-valley.bmp
+	./fractal -s 720x720 -x -0.743643887 -y 0.131825904 -w 0.00005 -p 2 -o out/03-spiral.bmp
 
 clean:
 	rm -f fractal test_fractal out/*.bmp out/*.ppm

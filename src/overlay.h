@@ -1,4 +1,4 @@
-/* Mirino e valore di c sopra un'immagine RGB565. */
+/* Crosshair and value of c drawn over an RGB565 image. */
 #ifndef OVERLAY_H
 #define OVERLAY_H
 
@@ -6,7 +6,7 @@
 
 #include "fractal.h"
 
-/* Valore di c in alto e, nel catalogo, mirino al centro. Scrive su image. */
+/* Value of c at the top and, in the catalog, a crosshair at the centre. Draws into image. */
 void overlay_draw(uint16_t *image, int width, int height, const fractal_view *v);
 
 #endif

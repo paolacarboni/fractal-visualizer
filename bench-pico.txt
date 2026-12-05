@@ -1,34 +1,34 @@
-Misura sul Pico 2 del 05/12/2026 (make pico-bench), griglia 120x120, un core, -O3.
+Pico 2 measurements, 2026-12-05 (make pico-bench), 120x120 grid, one core, -O3.
 
-bulbo in alto (molto nero), 266 iterazioni
-  double, flash        3187 ms  somma   2212908  dentro  7509
-  double, RAM          3716 ms  somma   2212908  dentro  7509
-  float, flash          320 ms  somma   2213414  dentro  7518
-  float, RAM            321 ms  somma   2213414  dentro  7518
-  mandelbrot() vera    2364 ms  somma   2212908  dentro  7509
-valle (poco nero), 561 iterazioni
-  double, flash        3255 ms  somma   2254028  dentro   883
-  double, RAM          3796 ms  somma   2254028  dentro   883
-  float, flash          326 ms  somma   2249983  dentro   872
-  float, RAM            327 ms  somma   2249983  dentro   872
-  mandelbrot() vera    3616 ms  somma   2254028  dentro   883
+top bulb (mostly black), 266 iterations
+  double, flash        3187 ms  sum   2212908  inside  7509
+  double, RAM          3716 ms  sum   2212908  inside  7509
+  float, flash          320 ms  sum   2213414  inside  7518
+  float, RAM            321 ms  sum   2213414  inside  7518
+  mandelbrot()         2364 ms  sum   2212908  inside  7509
+valley (little black), 561 iterations
+  double, flash        3255 ms  sum   2254028  inside   883
+  double, RAM          3796 ms  sum   2254028  inside   883
+  float, flash          326 ms  sum   2249983  inside   872
+  float, RAM            327 ms  sum   2249983  inside   872
+  mandelbrot()         3616 ms  sum   2254028  inside   883
 
-Dopo l'aggiunta del calcolo in float (stesso giorno), fractal_iterate() sul
-catalogo del Mandelbrot, stessa griglia:
+After adding float rendering (same day), fractal_iterate() on the
+Mandelbrot catalog, same grid:
 
-bulbo in alto (molto nero), 266 iterazioni
-  esploratore double   2363 ms
-  esploratore float     252 ms
-valle (poco nero), 561 iterazioni
-  esploratore double   3610 ms
-  esploratore float     460 ms
+top bulb (mostly black), 266 iterations
+  explorer double      2363 ms
+  explorer float        252 ms
+valley (little black), 561 iterations
+  explorer double      3610 ms
+  explorer float        460 ms
 
-Viste profonde (larghezza 1e-9), catalogo del Mandelbrot, stessa griglia:
-double contro calcolo per scostamento dal riferimento.
+Deep views (width 1e-9), Mandelbrot catalog, same grid:
+double against perturbation rendering.
 
-spirale, 1674 iterazioni
+spiral, 1674 iterations
   double               6754 ms
-  con riferimento      1640 ms
-valle, 1674 iterazioni
+  perturbation         1640 ms
+valley, 1674 iterations
   double              26122 ms
-  con riferimento      6229 ms
+  perturbation         6229 ms

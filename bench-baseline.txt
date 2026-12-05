@@ -1,0 +1,6 @@
+view                        iter   inside        ms  hash
+starting view                100      17%      0.55  89cd2cf8
+top bulb (period 3)          266      52%     14.45  da1fded5
+left bulb (period 4)         316      62%     25.01  bf5bdd83
+mini Mandelbrot              395      21%     12.05  f0079c74
+seahorse valley              561       6%     20.97  4004bb1c

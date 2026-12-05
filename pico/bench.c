@@ -1,7 +1,7 @@
 /*
- * Banco di prova sul Pico, un core, tempi sulla seriale USB in ciclo
- * continuo. Confronta double/float, codice in flash/RAM, mandelbrot() e
- * fractal_iterate(); in profondità, double contro calcolo perturbativo.
+ * Pico benchmark, single core, timings printed over USB serial in an
+ * endless loop. Compares double/float, code in flash/RAM, mandelbrot()
+ * and fractal_iterate(); at depth, double against perturbation.
  */
 #include <stdio.h>
 
@@ -20,12 +20,12 @@ typedef struct {
 } bench_view;
 
 static const bench_view VIEWS[] = {
-    {"bulbo in alto (molto nero)", -0.125, 0.745, 0.3,   266},
-    {"valle (poco nero)",          -0.745, 0.113, 0.005, 561},
+    {"top bulb (mostly black)",   -0.125, 0.745, 0.3,   266},
+    {"valley (little black)",     -0.745, 0.113, 0.005, 561},
 };
 #define VIEW_COUNT (sizeof VIEWS / sizeof VIEWS[0])
 
-/* Ciclo minimo in double. */
+/* Minimal loop in double. */
 static int plain_double(double c_re, double c_im, int max_iter)
 {
     double z_re = 0.0, z_im = 0.0;
@@ -40,7 +40,7 @@ static int plain_double(double c_re, double c_im, int max_iter)
     return max_iter;
 }
 
-/* Lo stesso, in RAM. */
+/* Same, in RAM. */
 static int __not_in_flash_func(plain_double_ram)(double c_re, double c_im, int max_iter)
 {
     double z_re = 0.0, z_im = 0.0;
@@ -55,7 +55,7 @@ static int __not_in_flash_func(plain_double_ram)(double c_re, double c_im, int m
     return max_iter;
 }
 
-/* Ciclo minimo in float. */
+/* Minimal loop in float. */
 static int plain_float(double c_re_d, double c_im_d, int max_iter)
 {
     float c_re = (float)c_re_d, c_im = (float)c_im_d;
@@ -86,7 +86,7 @@ static int __not_in_flash_func(plain_float_ram)(double c_re_d, double c_im_d, in
     return max_iter;
 }
 
-/* fractal_iterate() sul catalogo del Mandelbrot, forzato in float o double. */
+/* fractal_iterate() on the Mandelbrot catalog, forced to float or double. */
 static fractal_view explorer_view;
 
 static int explorer_float(double c_re, double c_im, int max_iter)
@@ -111,15 +111,15 @@ static const struct {
     {"double, RAM",        plain_double_ram},
     {"float, flash",       plain_float},
     {"float, RAM",         plain_float_ram},
-    {"mandelbrot() vera",  mandelbrot},
-    {"esploratore double", explorer_double},
-    {"esploratore float",  explorer_float},
+    {"mandelbrot()",       mandelbrot},
+    {"explorer double",    explorer_double},
+    {"explorer float",     explorer_float},
 };
 #define VARIANT_COUNT (sizeof VARIANTS / sizeof VARIANTS[0])
 
 static const bench_view DEEP_VIEWS[] = {
-    {"spirale, larghezza 1e-9",  0.360240443437614, -0.641313061064803, 1e-9, 1674},
-    {"valle, larghezza 1e-9",   -0.743643887037151,  0.131825904205330, 1e-9, 1674},
+    {"spiral, width 1e-9",       0.360240443437614, -0.641313061064803, 1e-9, 1674},
+    {"valley, width 1e-9",      -0.743643887037151,  0.131825904205330, 1e-9, 1674},
 };
 #define DEEP_COUNT (sizeof DEEP_VIEWS / sizeof DEEP_VIEWS[0])
 
@@ -133,7 +133,7 @@ static void measure_deep(void)
         v.center_im = b->center_im;
         v.width = b->width;
         double step = v.width / GRID;
-        printf("%s, %d iterazioni\n", b->name, b->max_iter);
+        printf("%s, %d iterations\n", b->name, b->max_iter);
 
         for (int use_reference = 0; use_reference <= 1; use_reference++) {
             fractal_float_limit = 1e-3;
@@ -142,7 +142,7 @@ static void measure_deep(void)
             int inside = 0;
 
             absolute_time_t start = get_absolute_time();
-            fractal_prepare(&v, b->max_iter); /* incluso nel tempo */
+            fractal_prepare(&v, b->max_iter); /* included in the timing */
             for (int py = 0; py < GRID; py++) {
                 for (int px = 0; px < GRID; px++) {
                     int n = fractal_iterate(&v, v.center_re + (px - GRID / 2) * step,
@@ -153,8 +153,8 @@ static void measure_deep(void)
             }
             long ms = (long)(absolute_time_diff_us(start, get_absolute_time()) / 1000);
 
-            printf("  %-18s %6ld ms  somma %9lld  dentro %5d\n",
-                   use_reference ? "con riferimento" : "double", ms, total, inside);
+            printf("  %-18s %6ld ms  sum %9lld  inside %5d\n",
+                   use_reference ? "perturbation" : "double", ms, total, inside);
         }
     }
     fractal_use_reference = 1;
@@ -166,12 +166,12 @@ int main(void)
     fractal_view_start(&explorer_view, FAMILY_MANDELBROT);
 
     while (true) {
-        printf("\n=== inizio misura (griglia %dx%d, un core) ===\n", GRID, GRID);
+        printf("\n=== benchmark start (grid %dx%d, one core) ===\n", GRID, GRID);
 
         for (size_t i = 0; i < VIEW_COUNT; i++) {
             const bench_view *v = &VIEWS[i];
             double step = v->width / GRID;
-            printf("%s, %d iterazioni\n", v->name, v->max_iter);
+            printf("%s, %d iterations\n", v->name, v->max_iter);
 
             for (size_t k = 0; k < VARIANT_COUNT; k++) {
                 long long total = 0;
@@ -189,12 +189,12 @@ int main(void)
                 }
                 long ms = (long)(absolute_time_diff_us(start, get_absolute_time()) / 1000);
 
-                printf("  %-18s %6ld ms  somma %9lld  dentro %5d\n",
+                printf("  %-18s %6ld ms  sum %9lld  inside %5d\n",
                        VARIANTS[k].name, ms, total, inside);
             }
         }
         measure_deep();
-        printf("=== fine misura ===\n");
+        printf("=== benchmark end ===\n");
         sleep_ms(1500);
     }
 }

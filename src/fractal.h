@@ -1,6 +1,6 @@
 /*
- * Nucleo di calcolo: famiglie, viste e colori. Non dipende dalla
- * piattaforma: è lo stesso nel simulatore e sul Pico.
+ * Computation core: families, views and colours. Platform independent:
+ * the same code runs in the simulator and on the Pico.
  */
 #ifndef FRACTAL_H
 #define FRACTAL_H
@@ -9,79 +9,79 @@
 
 #define PALETTE_COUNT 3
 
-/* Iterazioni di z = z² + c da z = 0 prima che |z| > 2; max_iter se non esce. */
+/* Iterations of z = z² + c from z = 0 until |z| > 2; max_iter if it never escapes. */
 int mandelbrot(double c_re, double c_im, int max_iter);
 
 enum {
     FAMILY_MANDELBROT,   /* z² + c */
-    FAMILY_BURNING_SHIP, /* |re z| e |im z| prima del quadrato */
-    FAMILY_TRICORN,      /* coniugato di z al quadrato */
+    FAMILY_BURNING_SHIP, /* |re z| and |im z| before squaring */
+    FAMILY_TRICORN,      /* conjugate of z, squared */
     FAMILY_MULTIBROT3,   /* z³ + c */
     FAMILY_MULTIBROT4,   /* z⁴ + c */
-    FAMILY_HEART,        /* |re z| nel prodotto */
-    FAMILY_BUFFALO,      /* valore assoluto delle due parti di z² */
+    FAMILY_HEART,        /* |re z| in the product */
+    FAMILY_BUFFALO,      /* absolute value of both parts of z² */
     FAMILY_INVERSE,      /* z² + 1/c */
-    FAMILY_CUSTOM,       /* da personalizzare, in fractal_loops.h */
+    FAMILY_CUSTOM,       /* user-defined, in fractal_loops.h */
     FAMILY_COUNT
 };
 
 /*
- * CATALOGO: il pixel è c, z parte da 0 (piano dei parametri).
- * FIGURA:   il pixel è z di partenza, c è fissa (piano dinamico).
+ * CATALOG: the pixel is c, z starts at 0 (parameter plane).
+ * FIGURE:  the pixel is the starting z, c is fixed (dynamical plane).
  */
 enum { MODE_CATALOG, MODE_FIGURE };
 
 typedef struct {
     double center_re;
     double center_im;
-    double width;     /* larghezza della vista nel piano */
+    double width;     /* view width in the complex plane */
     int palette;
     int family;       /* FAMILY_* */
     int mode;         /* MODE_* */
-    double k_re;      /* costante della figura */
+    double k_re;      /* figure constant */
     double k_im;
-    double k_width;   /* larghezza della vista quando k è stata scelta; 0 = di partenza */
-    int has_saved;    /* vista del catalogo da cui si è entrati nella figura */
+    double k_width;   /* view width when k was picked; 0 = default constant */
+    int has_saved;    /* catalog view the figure was entered from */
     double saved_re;
     double saved_im;
     double saved_width;
 } fractal_view;
 
-/* Vista di partenza della famiglia; non cambia la tavolozza. */
+/* Starting view of the family; keeps the palette. */
 void fractal_view_start(fractal_view *v, int family);
 
 void fractal_view_next_family(fractal_view *v);
 
-/* Catalogo -> figura della c al centro; figura -> catalogo di partenza. */
+/* Catalog -> figure of the c at the centre; figure -> catalog view it came from. */
 void fractal_view_toggle_mode(fractal_view *v);
 
-/* Vista di partenza, senza cambiare famiglia né modo. */
+/* Starting view, same family and mode. */
 void fractal_view_reset(fractal_view *v);
 
 const char *fractal_family_name(const fractal_view *v);
 const char *fractal_mode_name(const fractal_view *v);
 
-/* Da chiamare prima di calcolare una vista: prepara l'orbita di riferimento
- * del calcolo perturbativo, se serve. */
+/* Call before rendering a view: builds the perturbation reference orbit
+ * when needed. */
 void fractal_prepare(const fractal_view *v, int max_iter);
 
 /*
- * Iterazioni per il pixel (p_re, p_im) della vista. float sopra
- * fractal_float_limit; sotto, calcolo perturbativo per il catalogo del
- * Mandelbrot e double per il resto.
+ * Iterations for pixel (p_re, p_im) of the view. float above
+ * fractal_float_limit; below it, perturbation for the Mandelbrot catalog
+ * and double for everything else.
  */
 int fractal_iterate(const fractal_view *v, double p_re, double p_im, int max_iter);
 
-/* Larghezza sotto cui si passa a double (1e30: sempre double, 0: sempre float). */
+/* Width below which double is used (1e30: always double, 0: always float). */
 extern double fractal_float_limit;
 
-/* 0 disattiva il calcolo perturbativo. */
+/* 0 disables perturbation rendering. */
 extern int fractal_use_reference;
 
-/* Tetto di iterazioni per una vista larga width. */
+/* Iteration cap for a view of the given width. */
 int fractal_auto_iter(double width);
 
-/* Colore RGB565 per n iterazioni; nero se n == max_iter. */
+/* RGB565 colour for n iterations; black when n == max_iter. */
 uint16_t fractal_color(int n, int max_iter, int palette);
 
 #endif
