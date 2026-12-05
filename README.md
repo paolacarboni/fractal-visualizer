@@ -29,47 +29,15 @@ ogni fotogramma è esattamente ciò che mostrerebbe il display del Pico.*
 
 ## Riferimenti teorici
 
-Per `c ∈ ℂ` si considera il polinomio quadratico `f_c(z) = z² + c` e
-l'orbita del punto critico: `z₀ = 0`, `zₙ₊₁ = zₙ² + c`.
+Dato `c ∈ ℂ`, si itera `zₙ₊₁ = zₙ² + c`.
 
-- **Insieme di Mandelbrot**: `M = { c ∈ ℂ : (zₙ) limitata }`. È compatto,
-  connesso (Douady–Hubbard, 1982) e contenuto nel disco `|c| ≤ 2`; il suo
-  bordo ha dimensione di Hausdorff 2 (Shishikura, 1998).
-- **Insieme di Julia riempito** `K_c`: i punti `z₀` la cui orbita sotto
-  `f_c` è limitata. L'insieme di Julia è `J_c = ∂K_c`.
-- **Dicotomia di Fatou–Julia**: se `c ∈ M`, `J_c` è connesso; se `c ∉ M`,
-  `J_c` è un insieme di Cantor (totalmente sconnesso).
-- **Criterio di fuga**: per `|c| ≤ 2`, se `|zₙ| > 2` per qualche `n`
-  l'orbita diverge.
-
-**Algoritmo.** Il programma usa l'algoritmo *escape time*: per ogni pixel
-calcola il primo indice `n` con `|zₙ|² > 4`, troncato a `max_iter`. I pixel con
-`n = max_iter` sono attribuiti all'insieme (neri); gli altri sono colorati con
-una funzione periodica di `n`. Il tetto cresce con l'ingrandimento:
-`max_iter = 100 + 50·log₂(zoom)` (`fractal_auto_iter`).
-
-Le altre famiglie del programma (Burning Ship, Tricorn, …) sostituiscono
-`f_c` con varianti non olomorfe. Per queste i due insiemi si costruiscono
-allo stesso modo, ma i risultati sopra non valgono in generale.
+- **Insieme di Mandelbrot** `M`: i `c` per cui l'orbita di `z₀ = 0` resta limitata.
+- **Insieme di Julia** `K_c`: fissato `c`, i `z₀` la cui orbita resta limitata.
+- Se `|zₙ| > 2` l'orbita diverge. Il programma conta le iterazioni `n` prima
+  di questa condizione (*escape time*), con un tetto `max_iter` che cresce con
+  lo zoom; `n = max_iter` è disegnato in nero.
 
 ![L'insieme di Mandelbrot nella vista iniziale](docs/mandelbrot.png)
-
-**Bibliografia**
-
-- G. Julia, «Mémoire sur l'itération des fonctions rationnelles», *J. Math.
-  Pures Appl.* 8 (1918).
-- P. Fatou, «Sur les équations fonctionnelles», *Bull. Soc. Math. France* 47
-  (1919).
-- B. B. Mandelbrot, «Fractal aspects of the iteration of z ↦ λz(1−z) for
-  complex λ and z», *Ann. N.Y. Acad. Sci.* 357 (1980).
-- A. Douady, J. H. Hubbard, «Itération des polynômes quadratiques
-  complexes», *C. R. Acad. Sci. Paris* 294 (1982).
-- Tan Lei, «Similarity between the Mandelbrot set and Julia sets», *Comm.
-  Math. Phys.* 134 (1990).
-- M. Shishikura, «The Hausdorff dimension of the boundary of the Mandelbrot
-  set and Julia sets», *Ann. of Math.* 147 (1998).
-- H.-O. Peitgen, P. H. Richter, *The Beauty of Fractals*, Springer (1986).
-- K. I. Martin, «Superfractalthing Maths» (2013): calcolo per perturbazioni.
 
 ---
 
@@ -88,12 +56,7 @@ Ogni famiglia si visualizza in due modi, che nel programma si chiamano
 
 ### Perché "catalogo"
 
-Per la dicotomia di Fatou–Julia, il colore di un pixel `c` del catalogo
-determina la topologia della figura corrispondente: nero (`c ∈ M`) indica
-`J_c` connesso, colorato (`c ∉ M`) indica un insieme di Cantor. Nei punti di
-Misiurewicz, inoltre, `M` vicino a `c` e `J_c` vicino a `c` sono
-asintoticamente simili (Tan Lei, 1990). Per questo la figura somiglia alla
-zona del catalogo da cui la si è scelta.
+`c ∈ M` se e solo se `K_c` è connesso: il catalogo è una mappa delle figure.
 
 ### La `c` in alto
 
@@ -139,8 +102,7 @@ mostrano le cifre che avevi nel catalogo quando hai scelto `c`.
    scegliere un punto vicino e a confrontare le due figure.
 
 Nell'animazione in alto, dopo lo zoom, `c` percorre la circonferenza
-`|c| = 0,7885` e per ogni valore è mostrato `K_c`: connesso per `c ∈ M`,
-insieme di Cantor per `c ∉ M`.
+`|c| = 0,7885` e per ogni valore è mostrato `K_c`.
 
 In codice: `fractal_view_toggle_mode()` in `src/fractal.c`. La vista
 (`fractal_view` in `src/fractal.h`) tiene sia il centro dello schermo sia la
