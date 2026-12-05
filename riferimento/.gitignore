@@ -1,0 +1,5 @@
+fractal
+test_fractal
+out/*.bmp
+out/*.ppm
+.DS_Store

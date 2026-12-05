@@ -1,0 +1,6 @@
+vista                       iter   dentro        ms  impronta
+vista iniziale               100      17%      0.55  89cd2cf8
+bulbo in alto (per. 3)       266      52%     14.45  da1fded5
+bulbo a sinistra (p. 4)      316      62%     25.01  bf5bdd83
+mini Mandelbrot              395      21%     12.05  f0079c74
+valle dei cavallucci         561       6%     20.97  4004bb1c

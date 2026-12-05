@@ -1,0 +1,34 @@
+Misura sul Pico 2 del 05/12/2026 (make pico-bench), griglia 120x120, un core, -O3.
+
+bulbo in alto (molto nero), 266 iterazioni
+  double, flash        3187 ms  somma   2212908  dentro  7509
+  double, RAM          3716 ms  somma   2212908  dentro  7509
+  float, flash          320 ms  somma   2213414  dentro  7518
+  float, RAM            321 ms  somma   2213414  dentro  7518
+  mandelbrot() vera    2364 ms  somma   2212908  dentro  7509
+valle (poco nero), 561 iterazioni
+  double, flash        3255 ms  somma   2254028  dentro   883
+  double, RAM          3796 ms  somma   2254028  dentro   883
+  float, flash          326 ms  somma   2249983  dentro   872
+  float, RAM            327 ms  somma   2249983  dentro   872
+  mandelbrot() vera    3616 ms  somma   2254028  dentro   883
+
+Dopo l'aggiunta del calcolo in float (stesso giorno), fractal_iterate() sul
+catalogo del Mandelbrot, stessa griglia:
+
+bulbo in alto (molto nero), 266 iterazioni
+  esploratore double   2363 ms
+  esploratore float     252 ms
+valle (poco nero), 561 iterazioni
+  esploratore double   3610 ms
+  esploratore float     460 ms
+
+Viste profonde (larghezza 1e-9), catalogo del Mandelbrot, stessa griglia:
+double contro calcolo per scostamento dal riferimento.
+
+spirale, 1674 iterazioni
+  double               6754 ms
+  con riferimento      1640 ms
+valle, 1674 iterazioni
+  double              26122 ms
+  con riferimento      6229 ms

@@ -1,0 +1,18 @@
+# Binari compilati sul PC
+/mandelbrot
+/sim
+/bench
+riferimento/out/
+
+# Build del firmware Pico
+pico/build/
+
+# Icone delle cartelle di macOS e file di sistema
+Icon?
+.DS_Store
+
+# Copie di sicurezza fatte prima di git
+.prima-*/
+
+# Fotogrammi temporanei
+*.bmp
